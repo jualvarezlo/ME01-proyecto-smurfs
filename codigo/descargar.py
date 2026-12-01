@@ -65,19 +65,26 @@ def recorrer(cliente: ClienteRiot, semilla: str, por_cuenta: int, max_partidas: 
         # Una solicitud por cuenta: solo las que aparecen en varias partidas, que son las
         # únicas que se pueden calificar (las demás costarían casi una hora sin aportar).
         veces = dict(conexion.execute("SELECT cuenta, count(*) FROM participantes GROUP BY cuenta"))
+        # Las ya consultadas (con rango o sin él) no se vuelven a pedir.
+        consultadas = {c for (c,) in conexion.execute("SELECT DISTINCT cuenta FROM rangos")}
         elegibles = [p for p in vistas_cuentas
-                     if veces.get(datos.anonimizar(p, sal), 0) >= rangos_min_partidas]
+                     if veces.get(datos.anonimizar(p, sal), 0) >= rangos_min_partidas
+                     and datos.anonimizar(p, sal) not in consultadas]
         print(f"Consultando rangos públicos (League-V4) de {len(elegibles)} cuentas "
-              f"con ≥ {rangos_min_partidas} partidas…")
+              f"con ≥ {rangos_min_partidas} partidas (≈ {len(elegibles) * 4 / 3 / 60:.0f} min)…")
         hoy = time.strftime("%Y-%m-%d")
         for n, puuid in enumerate(elegibles, 1):
             cuenta = datos.anonimizar(puuid, sal)
-            for r in cliente.rangos(puuid):
+            entradas = cliente.rangos(puuid)
+            for r in entradas:
                 conexion.execute(
                     "INSERT OR REPLACE INTO rangos VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                     (cuenta, r["queueType"], r["tier"], r["rank"], r["leaguePoints"],
                      r["wins"], r["losses"], hoy),
                 )
+            if not entradas:  # sin rango: se marca para no volver a consultarla
+                conexion.execute("INSERT OR REPLACE INTO rangos VALUES (?, 'SIN_RANGO', NULL, NULL, NULL, NULL, NULL, ?)",
+                                 (cuenta, hoy))
             if n % 50 == 0:
                 conexion.commit()
                 print(f"  …{n}/{len(elegibles)}")
