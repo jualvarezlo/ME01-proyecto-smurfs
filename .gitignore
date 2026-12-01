@@ -1,0 +1,11 @@
+# Material del libro (derechos de autor)
+fuentes/
+
+# Paquetes generados para el correo
+entregables/*.zip
+
+# Sistema
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
