@@ -1,11 +1,34 @@
 # Código
 
-Python 3 con **solo la biblioteca estándar** (probado con 3.13). Sin librería de estructuras de datos por
-ahora. Los algoritmos del capítulo 18 se implementan desde cero.
+Python ≥ 3.9 con **solo la biblioteca estándar**. Sin librería de estructuras de datos por ahora. Los
+algoritmos del capítulo 18 se implementan desde cero.
+
+## Cómo correrlo
+
+Con cualquier Python 3.9 o más reciente, sin instalar nada:
+
+```bash
+python3 simular.py
+python3 -m unittest discover -s pruebas
+```
+
+O con [uv](https://docs.astral.sh/uv/), que usa la versión fijada en `.python-version` (3.12) y así todo
+el grupo corre lo mismo sin importar qué `python3` tenga primero en el PATH:
+
+```bash
+uv run simular.py
+uv run python -m unittest discover -s pruebas
+```
+
+`pyproject.toml` no declara dependencias: uv solo crea `.venv/` (fuera de git) y corre los scripts.
+
+Las 47 pruebas pasan con Python 3.9.6 (Apple), 3.12.13 (uv), 3.13.5 (python.org) y 3.14.5 (Homebrew), y
+una misma simulación da resultados idénticos con uv y con `python3`.
 
 ```
 codigo/
 ├── simular.py          CLI: escalera simulada con smurfs → datos/sim-*.db + métricas
+├── escenarios.py       CLI: escenarios 1–3 con varias semillas → resultados/
 ├── descargar.py        CLI: partidas reales de la API de Riot → datos/partidas.db
 ├── smurfs/
 │   ├── ppl.py          lenguaje probabilístico: sample/observe, trazas, ponderación, MH (§18.4)
@@ -20,7 +43,8 @@ codigo/
 │   ├── metricas.py     calidad del emparejamiento, Spearman, partidas hasta ubicar un smurf
 │   ├── riot.py         cliente Account-V1, Match-V5, League-V4 + limitador de tasa
 │   └── datos.py        esquema SQLite e ingesta anonimizada
-├── pruebas/            unittest (43 pruebas, ~15 s, sin red)
+├── pruebas/            unittest (47 pruebas, ~15 s, sin red)
+├── pyproject.toml, .python-version, uv.lock   opcionales, para uv
 ├── .env.example        plantilla de la clave de la API
 └── datos/              (fuera de git) bases, JSON crudos, sal del hash, registro de tasa
 ```

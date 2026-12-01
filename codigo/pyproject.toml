@@ -1,0 +1,11 @@
+# Solo fija la versión de Python para quien use uv. El proyecto no tiene dependencias:
+# corre con la biblioteca estándar de cualquier Python ≥ 3.9 (`python3 simular.py`).
+[project]
+name = "smurfs"
+version = "0.1.0"
+description = "Emparejamiento y detección de smurfs con modelos probabilísticos de universo abierto (AIMA cap. 18)"
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.uv]
+package = false   # no se instala como paquete: uv solo crea el entorno y corre los scripts
