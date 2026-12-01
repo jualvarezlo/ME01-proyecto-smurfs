@@ -44,8 +44,8 @@ proyecto/
 ## Avance
 
 - [x] Integrantes: los mismos 6 de la producción audiovisual (confirmado 30 nov)
-- [ ] Elegir el problema (computación o comunicaciones, ≥ 50 % cap. 18)
-- [ ] Elegir lenguaje y librería de estructuras de datos
+- [x] Problema: emparejamiento y detección de smurfs en un MOBA 5v5 como modelo de universo abierto ([`propuesta.md`](propuesta.md), 30 nov)
+- [x] Lenguaje: Python, biblioteca estándar (librería de estructuras de datos: ninguna por ahora)
 - [ ] Pedir permiso para cualquier herramienta extra (graficar, etc.), si hace falta
 - [ ] a. Marco teórico
 - [ ] b. Descripción y justificación del problema
