@@ -25,6 +25,10 @@ VENTANA_MS = 120_000
 
 COLA_CLASIFICATORIA = 420  # Solo/Dúo
 
+# Cloudflare, delante de la API de Riot, bloquea el User-Agent por defecto de urllib
+# («Python-urllib/3.x») con un 403 «error code: 1010». Se manda uno propio y genérico.
+AGENTE = "smurfs-proyecto-ME01/1.0 (Python urllib)"
+
 
 class ErrorRiot(RuntimeError):
     """Error de la API que el usuario puede resolver (clave vencida, Riot ID mal escrito)."""
@@ -129,7 +133,8 @@ class ClienteRiot:
     def obtener(self, url: str, reintentos: int = 4):
         for intento in range(reintentos + 1):
             self.limitador.tomar()
-            pedido = urllib.request.Request(url, headers={"X-Riot-Token": self.clave})
+            pedido = urllib.request.Request(url, headers={"X-Riot-Token": self.clave,
+                                                          "User-Agent": AGENTE})
             try:
                 with urllib.request.urlopen(pedido, timeout=30, context=self.tls) as respuesta:
                     return json.load(respuesta)
@@ -140,6 +145,13 @@ class ClienteRiot:
                     time.sleep(espera + 1)
                     continue
                 if e.code in (401, 403):
+                    cuerpo = e.read()[:300].decode(errors="replace")
+                    de_cloudflare = "cloudflare" in (e.headers.get("Server") or "").lower()
+                    if "error code: 10" in cuerpo or (de_cloudflare and not cuerpo.lstrip().startswith("{")):
+                        raise ErrorRiot(
+                            f"Cloudflare bloqueó la solicitud antes de llegar a Riot ({cuerpo.strip()[:40]}). "
+                            "No es la clave: suele ser el User-Agent."
+                        ) from None
                     raise ErrorRiot(
                         f"La API rechazó la clave ({e.code}). Las de desarrollo vencen cada 24 h."
                     ) from None

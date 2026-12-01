@@ -20,8 +20,8 @@ def respuesta(cuerpo):
     return r
 
 
-def error_http(codigo, cabeceras=None):
-    return urllib.error.HTTPError("u", codigo, "x", cabeceras or {}, None)
+def error_http(codigo, cabeceras=None, cuerpo=b""):
+    return urllib.error.HTTPError("u", codigo, "x", cabeceras or {}, io.BytesIO(cuerpo))
 
 
 class PruebasCliente(unittest.TestCase):
@@ -62,9 +62,25 @@ class PruebasCliente(unittest.TestCase):
         dormir.assert_called_with(1)
 
     def test_clave_vencida_es_error_legible(self):
-        with mock.patch("urllib.request.urlopen", side_effect=error_http(403)):
+        riot_403 = error_http(403, {"Server": "envoy"},
+                              b'{"status": {"message": "Forbidden", "status_code": 403}}')
+        with mock.patch("urllib.request.urlopen", side_effect=riot_403):
             with self.assertRaisesRegex(riot.ErrorRiot, "24 h"):
                 self.cliente.obtener("https://x")
+
+    def test_bloqueo_de_cloudflare_no_culpa_a_la_clave(self):
+        bloqueo = error_http(403, {"Server": "cloudflare"}, b"error code: 1010")
+        with mock.patch("urllib.request.urlopen", side_effect=bloqueo):
+            with self.assertRaisesRegex(riot.ErrorRiot, "Cloudflare.*No es la clave"):
+                self.cliente.obtener("https://x")
+
+    def test_manda_user_agent_propio(self):
+        # Sin esto Cloudflare responde 403 «error code: 1010» a Python-urllib.
+        with mock.patch("urllib.request.urlopen", return_value=respuesta({})) as abrir:
+            self.cliente.obtener("https://x")
+        agente = abrir.call_args.args[0].get_header("User-agent")
+        self.assertEqual(agente, riot.AGENTE)
+        self.assertNotIn("Python-urllib", agente.split(" ")[0])
 
 
 class PruebasTLS(unittest.TestCase):
