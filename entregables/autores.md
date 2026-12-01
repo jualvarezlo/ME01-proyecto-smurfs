@@ -3,9 +3,7 @@
 Nombres como aparecen en el SIA. Van en **cada** entregable y en el cuerpo del correo, con el rol de cada
 uno en la construcción del aplicativo.
 
-> ⚠️ El grupo de la producción audiovisual tenía **6** integrantes y los lineamientos (§3.1.5) ponen un
-> **máximo de 5** para el proyecto. El correo recomienda mantener el grupo pero no levanta el límite.
-> Decidir quién queda, o preguntarle al monitor si se permite 6.
+Mismo grupo de la producción audiovisual (grupo 5, cap. 18), los 6.
 
 | Estudiante | Correo | Rol en el aplicativo |
 |---|---|---|

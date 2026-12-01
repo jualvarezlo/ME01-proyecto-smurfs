@@ -43,7 +43,7 @@ proyecto/
 
 ## Avance
 
-- [ ] Confirmar integrantes: los lineamientos (§3.1.5) ponen **máximo 5** y el grupo de la producción tenía 6
+- [x] Integrantes: los mismos 6 de la producción audiovisual (confirmado 30 nov)
 - [ ] Elegir el problema (computación o comunicaciones, ≥ 50 % cap. 18)
 - [ ] Elegir lenguaje y librería de estructuras de datos
 - [ ] Pedir permiso para cualquier herramienta extra (graficar, etc.), si hace falta
@@ -58,6 +58,6 @@ proyecto/
 
 ## Regla de IA
 
-§3.3.2: ningún motor de IA para actividades del curso sin una excepción escrita del profesor. La única
-excepción registrada hasta hoy es la del Taller 01 (solo código NS-3). **Para el proyecto no hay ninguna
-todavía.** La estructura de carpetas y estos README son organización, no contenido del proyecto.
+§3.3.2: ningún motor de IA para actividades del curso sin una excepción escrita del profesor. **El grupo
+tiene la excepción para el proyecto** (confirmado 30 nov). La restricción de herramientas sigue igual:
+librería estándar + una de estructuras de datos, algoritmos del capítulo desde cero.
