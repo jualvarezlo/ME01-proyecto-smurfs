@@ -7,6 +7,7 @@ debajo de ambos límites, porque una ráfaga solo compra un 429 y una espera for
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import ssl
@@ -166,6 +167,12 @@ class ClienteRiot:
                     time.sleep(2 * (intento + 1))
                     continue
                 raise ErrorRiot(f"Sin conexión con la API de Riot: {e.reason}") from None
+            except (TimeoutError, ConnectionError, http.client.HTTPException) as e:
+                # La conexión se cayó a mitad de la respuesta (no es URLError): se reintenta.
+                if intento < reintentos:
+                    time.sleep(2 * (intento + 1))
+                    continue
+                raise ErrorRiot(f"La conexión con la API de Riot se cortó: {e!r}") from None
         raise ErrorRiot(f"Se agotaron los reintentos para {url}")
 
     # --- Account-V1 -------------------------------------------------------------

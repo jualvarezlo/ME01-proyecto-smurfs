@@ -68,6 +68,11 @@ class PruebasCliente(unittest.TestCase):
             with self.assertRaisesRegex(riot.ErrorRiot, "24 h"):
                 self.cliente.obtener("https://x")
 
+    def test_corte_a_mitad_de_respuesta_se_reintenta(self):
+        efectos = [TimeoutError("The read operation timed out"), respuesta({"ok": 1})]
+        with mock.patch("urllib.request.urlopen", side_effect=efectos), mock.patch("time.sleep"):
+            self.assertEqual(self.cliente.obtener("https://x"), {"ok": 1})
+
     def test_bloqueo_de_cloudflare_no_culpa_a_la_clave(self):
         bloqueo = error_http(403, {"Server": "cloudflare"}, b"error code: 1010")
         with mock.patch("urllib.request.urlopen", side_effect=bloqueo):
