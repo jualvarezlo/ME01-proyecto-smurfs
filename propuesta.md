@@ -72,6 +72,38 @@ Escenarios (se piden mínimo 3):
 Métricas: error de habilidad, partidas hasta ubicar a un smurf, tasa de partidas desbalanceadas, precisión
 y exhaustividad de la detección.
 
+## Lo que se reutiliza de `~/personal-projects/lol-coach` (revisado 30 nov)
+
+lol-coach es un proyecto personal (Node.js, cero dependencias) que ya descarga partidas reales con la API
+de Riot, las guarda en SQLite y evalúa el desempeño por partida. Se trae el **conocimiento** y se porta el
+código necesario; no se importa el repositorio, porque el proyecto admite **un solo lenguaje** y el zip del
+literal d debe ser autocontenido.
+
+| De lol-coach | Para qué sirve aquí |
+|---|---|
+| `scripts/lib/riot.mjs`: Account-V1 (Riot ID → puuid), Match-V5 (ids por puuid, partida, timeline), ruteo `americas`/`la1`, limitador 12 req/s y 90 req/2 min con registro en disco | Ingesta de datos reales para un escenario de validación |
+| Esquema SQLite (`matches`, `participants`, `frames`, `events`, `death_damage`) | Fuente de la evidencia del modelo: 10 jugadores por partida, resultado, estadísticas |
+| Campos de Match-V5 por participante: `summonerLevel`, `kills/deaths/assists`, `goldEarned`, `totalMinionsKilled`, `visionScore`, `teamPosition`, `challenges` | `summonerLevel` bajo + desempeño alto es la señal clásica de smurf; las estadísticas son la evidencia individual al estilo TrueSkill 2 |
+| `LEAKS.md` y «Metrics that were built and found nothing» en `TOOLS.md` | Qué estadísticas sí discriminan. Varias están **confundidas con ganar** (oro enterrado = muertes disfrazadas; el oro ocioso sube en las victorias), así que la observación debe depender del desempeño y del rol, no del resultado. La participación en asesinatos no discrimina |
+| Rol de soporte (`UTILITY`): sus números propios casi no dicen nada; se mide por pareja | Las estadísticas se normalizan **por rol** en el modelo de observación |
+| `RULES.md`: compuerta de 10 partidas | En el enfoque bayesiano la compuerta se vuelve la varianza de la posterior. Buen contraste para el marco teórico |
+| Límites de la API: no expone el MMR, ni la party/lobby, y la maestría es solo la actual | El MMR oculto es justo lo que se infiere. Los grupos que entran juntos quedan solo en simulación; en clasificatoria solo/dúo el máximo es 2 |
+
+### Escenario adicional: datos reales
+
+Descargar las partidas clasificatorias recientes alrededor de un jugador (sus partidas y las de las cuentas
+con que se cruzó), correr la inferencia y listar las cuentas con mayor probabilidad posterior de ser smurf.
+No hay verdad de terreno: como chequeo débil, comparar contra el rango público actual (League-V4) y el nivel
+de la cuenta. La parte simulada aporta la verdad de terreno y la parte real aporta credibilidad.
+
+Cuidado con los datos reales:
+
+- La clave de la API va en `.env`, fuera de git. **Nunca** se copia la clave de lol-coach a este repositorio.
+- Las partidas traen Riot IDs y puuids de terceros: se anonimizan (hash) antes de cualquier entregable y las
+  partidas crudas no entran a git.
+- La clave de desarrollo vence cada 24 h y permite 100 solicitudes cada 2 min. Unas 300 partidas
+  (sin timeline) toman unos 7 minutos.
+
 ## Restricciones técnicas
 
 - Python con biblioteca estándar (`random`, `math`, `statistics`, `json`, `csv`). `math.erf` da la CDF normal.
