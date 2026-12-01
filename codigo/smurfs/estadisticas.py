@@ -140,7 +140,9 @@ def calibrar(duelos: list[Duelo], calificacion: dict[str, float], beta: float,
         pesos = []
         for k in range(len(NOMBRES)):
             coef, var = minimos_cuadrados(reg, [d.x[k] for d in filas])
-            pesos.append(coef[1] / var if var > 0 else 0.0)
+            # Más habilidad no empeora ninguna de estas estadísticas: un peso negativo es
+            # ruido de muestra pequeña (pasó con 123 duelos reales) y volteaba el índice.
+            pesos.append(max(0.0, coef[1]) / var if var > 0 else 0.0)
         # Normalizar para que el índice quede en unidades legibles
         norma = math.sqrt(sum(p * p for p in pesos)) or 1.0
         pesos = [p / norma for p in pesos]
