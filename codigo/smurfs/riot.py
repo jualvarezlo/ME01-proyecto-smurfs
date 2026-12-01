@@ -26,6 +26,15 @@ VENTANA_MS = 120_000
 
 COLA_CLASIFICATORIA = 420  # Solo/Dúo
 
+# Match-V5 y Account-V1 se piden por ruta regional; League-V4 por plataforma (servidor).
+REGION_DE = {
+    "na1": "americas", "la1": "americas", "la2": "americas", "br1": "americas",
+    "kr": "asia", "jp1": "asia",
+    "euw1": "europe", "eun1": "europe", "tr1": "europe", "ru": "europe", "me1": "europe",
+    "oc1": "sea", "sg2": "sea", "tw2": "sea", "vn2": "sea",
+}
+NIVELES_APEX = ("challenger", "grandmaster", "master")
+
 # Cloudflare, delante de la API de Riot, bloquea el User-Agent por defecto de urllib
 # («Python-urllib/3.x») con un 403 «error code: 1010». Se manda uno propio y genérico.
 AGENTE = "smurfs-proyecto-ME01/1.0 (Python urllib)"
@@ -124,9 +133,9 @@ class LimitadorDeTasa:
 
 
 class ClienteRiot:
-    def __init__(self, clave: str, region: str = "americas", plataforma: str = "la1") -> None:
+    def __init__(self, clave: str, region: str | None = None, plataforma: str = "la1") -> None:
         self.clave = clave
-        self.region = region          # Account-V1 y Match-V5
+        self.region = region or REGION_DE.get(plataforma, "americas")  # Account-V1 y Match-V5
         self.plataforma = plataforma  # League-V4
         self.limitador = LimitadorDeTasa()
         self.tls = contexto_tls()
@@ -217,3 +226,24 @@ class ClienteRiot:
         return self.obtener(
             f"https://{self.plataforma}.api.riotgames.com/lol/league/v4/entries/by-puuid/{puuid}"
         )
+
+    def liga_apex(self, nivel: str, cola: str = "RANKED_SOLO_5x5") -> list[dict]:
+        """Toda la liga Challenger, Grandmaster o Master de la plataforma.
+
+        Cada entrada trae LP, victorias y derrotas. Las respuestas recientes traen `puuid`;
+        si una entrada solo trae `summonerId`, se resuelve con Summoner-V4.
+        """
+        if nivel not in NIVELES_APEX:
+            raise ErrorRiot(f"nivel apex desconocido: {nivel}")
+        liga = self.obtener(f"https://{self.plataforma}.api.riotgames.com/lol/league/v4/"
+                            f"{nivel}leagues/by-queue/{cola}")
+        entradas = []
+        for e in liga.get("entries", []):
+            puuid = e.get("puuid")
+            if not puuid and e.get("summonerId"):
+                puuid = self.obtener(f"https://{self.plataforma}.api.riotgames.com/lol/summoner/v4/"
+                                     f"summoners/{e['summonerId']}")["puuid"]
+            if puuid:
+                entradas.append({**e, "puuid": puuid, "tier": liga.get("tier", nivel.upper())})
+        return sorted(entradas, key=lambda e: -e.get("leaguePoints", 0))
+

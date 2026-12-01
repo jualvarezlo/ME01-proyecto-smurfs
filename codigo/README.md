@@ -43,7 +43,7 @@ codigo/
 │   ├── metricas.py     calidad del emparejamiento, Spearman, partidas hasta ubicar un smurf
 │   ├── riot.py         cliente Account-V1, Match-V5, League-V4 + limitador de tasa
 │   └── datos.py        esquema SQLite e ingesta anonimizada
-├── pruebas/            unittest (47 pruebas, ~15 s, sin red)
+├── pruebas/            unittest (53 pruebas, ~15 s, sin red)
 ├── pyproject.toml, .python-version, uv.lock   opcionales, para uv
 ├── .env.example        plantilla de la clave de la API
 └── datos/              (fuera de git) bases, JSON crudos, sal del hash, registro de tasa
@@ -119,6 +119,13 @@ python3 descargar.py "Nombre#TAG" --por-cuenta 20 --max-partidas 300 --rangos
 - `--rangos` agrega el rango público actual de cada cuenta vista (1 solicitud más por cuenta). Es un chequeo
   débil para el escenario real, porque el MMR no es público.
 - `--importar DIR` ingiere JSON Match-V5 que ya estén en disco, sin usar la API.
+- `--apex challenger grandmaster --plataforma na1 --bd datos/na1-apex.db` siembra con toda la escalera
+  apex de un servidor. Desde una sola cuenta casi nadie se repite (en la primera descarga, 2661 de 2864
+  cuentas salieron en una sola partida); en la cima la población es chica y las cuentas se cruzan muchas
+  veces. El LP de las semillas viene en la escalera, sin solicitudes extra. La ruta regional se deduce
+  de la plataforma (na1/la1 → americas, kr → asia, euw1 → europe).
+- Cada descarga puede ir a su propia base con `--bd`. Si otro proceso escribe en la misma base, se
+  espera hasta 60 s en vez de fallar.
 
 La base no guarda puuids ni Riot IDs: cada cuenta es un hash salado de 12 caracteres (`datos/sal.txt`). Los
 JSON crudos sí traen nombres, por eso todo `datos/` queda fuera de git.

@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""Descarga partidas clasificatorias reales alrededor de una cuenta semilla.
+"""Descarga partidas clasificatorias reales a partir de cuentas semilla.
 
-Recorrido en anchura: las últimas N partidas de la semilla, luego las de las cuentas con
-que se cruzó, y así hasta llegar a --max-partidas. Idempotente: lo ya descargado no
-vuelve a pedirse. Solo baja la partida, no el timeline (el modelo no lo usa, y así cada
-partida cuesta una solicitud y no dos).
+Recorrido en anchura: las últimas N partidas de las semillas, luego las de las cuentas
+con que se cruzaron, y así hasta llegar a --max-partidas partidas distintas. Idempotente:
+lo ya descargado no vuelve a pedirse. Solo baja la partida, no el timeline (el modelo no
+lo usa, y así cada partida cuesta una solicitud y no dos).
+
+Semillas: una cuenta («Nombre#TAG») o toda la escalera apex de un servidor (--apex).
+Con una sola cuenta casi nadie se repite: sus rivales no vuelven a cruzarse. En la cima
+de la escalera la población es chica y las mismas cuentas se enfrentan una y otra vez,
+que es lo que necesita la calificación. La escalera además trae el LP de cada semilla,
+así que su rango no cuesta solicitudes extra.
 
     python3 descargar.py "Nombre#TAG" --por-cuenta 20 --max-partidas 300
+    python3 descargar.py --apex challenger grandmaster --plataforma na1 --bd datos/na1-apex.db \\
+        --por-cuenta 10 --max-partidas 600 --rangos
     python3 descargar.py --importar ~/personal-projects/lol-coach/data/matches
 """
 
@@ -23,18 +31,42 @@ from smurfs import datos
 from smurfs.riot import COLA_CLASIFICATORIA, ClienteRiot, ErrorRiot, cargar_clave
 
 
-def recorrer(cliente: ClienteRiot, semilla: str, por_cuenta: int, max_partidas: int,
-             con_rangos: bool, rangos_min_partidas: int = 2) -> None:
+def semillas_apex(cliente: ClienteRiot, conexion, sal: str, niveles: list[str]) -> list[str]:
+    """puuids de la escalera apex, de mayor a menor LP. Guarda su rango de paso."""
+    hoy = time.strftime("%Y-%m-%d")
+    puuids = []
+    for nivel in niveles:
+        entradas = cliente.liga_apex(nivel)
+        print(f"  {nivel}: {len(entradas)} cuentas en {cliente.plataforma}")
+        for e in entradas:
+            puuids.append(e["puuid"])
+            conexion.execute("INSERT OR REPLACE INTO rangos VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                             (datos.anonimizar(e["puuid"], sal), "RANKED_SOLO_5x5", e["tier"],
+                              e.get("rank", "I"), e.get("leaguePoints", 0), e.get("wins"),
+                              e.get("losses"), hoy))
+    conexion.commit()
+    return puuids
+
+
+def recorrer(cliente: ClienteRiot, semilla: str | None, por_cuenta: int, max_partidas: int,
+             con_rangos: bool, rangos_min_partidas: int = 2, apex: list[str] | None = None,
+             bd: Path = datos.BD) -> None:
     datos.CRUDOS.mkdir(parents=True, exist_ok=True)
-    conexion = datos.conectar()
+    conexion = datos.conectar(bd)
     sal = datos.sal()
 
-    print(f"Resolviendo {semilla} en {cliente.region}…")
-    puuid_semilla = cliente.puuid(semilla)
-    print(f"  cuenta semilla: {datos.anonimizar(puuid_semilla, sal)}")
+    semillas = []
+    if semilla:
+        print(f"Resolviendo {semilla} en {cliente.region}…")
+        semillas.append(cliente.puuid(semilla))
+        print(f"  cuenta semilla: {datos.anonimizar(semillas[0], sal)}")
+    if apex:
+        print(f"Escalera apex de {cliente.plataforma}…")
+        semillas += semillas_apex(cliente, conexion, sal, apex)
 
-    frontera = deque([puuid_semilla])
-    vistas_cuentas = {puuid_semilla}
+    frontera = deque(dict.fromkeys(semillas))
+    vistas_cuentas = set(frontera)
+    vistas_partidas: set[str] = set()
     nuevas = 0
     total = 0
 
@@ -43,6 +75,9 @@ def recorrer(cliente: ClienteRiot, semilla: str, por_cuenta: int, max_partidas: 
         for id_ in cliente.ids_partidas(puuid, COLA_CLASIFICATORIA, por_cuenta):
             if total >= max_partidas:
                 break
+            if id_ in vistas_partidas:
+                continue  # ya llegó por otra cuenta: no cuenta dos veces contra el tope
+            vistas_partidas.add(id_)
             ruta = datos.CRUDOS / f"{id_}.json"
             if ruta.exists():
                 partida = json.loads(ruta.read_text(encoding="utf-8"))
@@ -90,7 +125,7 @@ def recorrer(cliente: ClienteRiot, semilla: str, por_cuenta: int, max_partidas: 
                 print(f"  …{n}/{len(elegibles)}")
         conexion.commit()
 
-    print(f"\nListo: {total} partidas ({nuevas} descargadas ahora) en {datos.BD}")
+    print(f"\nListo: {total} partidas ({nuevas} descargadas ahora) en {bd}")
 
 
 def main() -> int:
@@ -98,8 +133,12 @@ def main() -> int:
     p.add_argument("semilla", nargs="?", help='Riot ID de la cuenta semilla, "Nombre#TAG"')
     p.add_argument("--por-cuenta", type=int, default=20, help="partidas recientes por cuenta (20)")
     p.add_argument("--max-partidas", type=int, default=300, help="tope total de partidas (300)")
-    p.add_argument("--region", default="americas", help="ruta regional de Match-V5 (americas)")
-    p.add_argument("--plataforma", default="la1", help="plataforma de League-V4 (la1 = LAN)")
+    p.add_argument("--plataforma", default="la1",
+                   help="servidor: la1 (LAN), na1, kr, euw1… (la1). La ruta regional se deduce")
+    p.add_argument("--region", default=None, help="ruta regional de Match-V5, si no se deduce bien")
+    p.add_argument("--apex", nargs="+", choices=["challenger", "grandmaster", "master"],
+                   help="sembrar con toda la escalera apex del servidor en vez de (o además de) una cuenta")
+    p.add_argument("--bd", type=Path, default=datos.BD, help=f"base de salida ({datos.BD.name})")
     p.add_argument("--rangos", action="store_true",
                    help="consultar el rango público de cada cuenta vista (1 solicitud por cuenta)")
     p.add_argument("--rangos-min-partidas", type=int, default=2,
@@ -110,13 +149,14 @@ def main() -> int:
 
     try:
         if a.importar:
-            nuevas, repetidas = datos.ingerir_directorio(datos.conectar(), a.importar.expanduser())
-            print(f"Importadas {nuevas} partidas ({repetidas} ya estaban) en {datos.BD}")
+            nuevas, repetidas = datos.ingerir_directorio(datos.conectar(a.bd), a.importar.expanduser())
+            print(f"Importadas {nuevas} partidas ({repetidas} ya estaban) en {a.bd}")
             return 0
-        if not a.semilla:
-            p.error("falta la cuenta semilla (o use --importar)")
+        if not a.semilla and not a.apex:
+            p.error("falta la cuenta semilla, --apex o --importar")
         cliente = ClienteRiot(cargar_clave(), a.region, a.plataforma)
-        recorrer(cliente, a.semilla, a.por_cuenta, a.max_partidas, a.rangos, a.rangos_min_partidas)
+        recorrer(cliente, a.semilla, a.por_cuenta, a.max_partidas, a.rangos, a.rangos_min_partidas,
+                 a.apex, a.bd)
         return 0
     except ErrorRiot as e:
         print(f"\n✖ {e}\n", file=sys.stderr)

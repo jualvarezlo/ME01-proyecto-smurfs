@@ -77,7 +77,8 @@ def anonimizar(puuid: str, sal_: str | None = None) -> str:
 
 def conectar(ruta: Path = BD) -> sqlite3.Connection:
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    conexion = sqlite3.connect(ruta)
+    # Si otro proceso está escribiendo, esperar hasta 60 s en vez de fallar con «database is locked».
+    conexion = sqlite3.connect(ruta, timeout=60)
     conexion.executescript(ESQUEMA)
     return conexion
 
