@@ -1,0 +1,168 @@
+"""Cliente mínimo de la API de Riot (Account-V1, Match-V5, League-V4).
+
+Portado de lol-coach (scripts/lib/riot.mjs) a Python con solo la biblioteca estándar.
+Las claves de desarrollo permiten 20 solicitudes/s y 100 cada 2 min; nos quedamos por
+debajo de ambos límites, porque una ráfaga solo compra un 429 y una espera forzada.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+DATOS = RAIZ / "datos"
+
+POR_SEGUNDO = 12
+POR_DOS_MINUTOS = 90
+VENTANA_MS = 120_000
+
+COLA_CLASIFICATORIA = 420  # Solo/Dúo
+
+
+class ErrorRiot(RuntimeError):
+    """Error de la API que el usuario puede resolver (clave vencida, Riot ID mal escrito)."""
+
+
+def cargar_clave() -> str:
+    """Lee RIOT_API_KEY del entorno o de codigo/.env."""
+    clave = os.environ.get("RIOT_API_KEY", "").strip()
+    if not clave:
+        env = RAIZ / ".env"
+        if env.exists():
+            for linea in env.read_text(encoding="utf-8").splitlines():
+                if linea.startswith("RIOT_API_KEY="):
+                    clave = linea.split("=", 1)[1].strip()
+    if not clave or "xxxx" in clave:
+        raise ErrorRiot(
+            "No hay RIOT_API_KEY. Copie .env.example a .env y pegue una clave de "
+            "https://developer.riotgames.com (la de desarrollo vence cada 24 h)."
+        )
+    return clave
+
+
+class LimitadorDeTasa:
+    """Ventana deslizante de 1 s y 2 min, guardada en disco.
+
+    La cuota es por CLAVE, no por proceso: dos comandos seguidos dentro de la misma
+    ventana de 2 minutos chocarían si cada uno llevara su propio contador.
+    """
+
+    def __init__(self, registro: Path = DATOS / ".tasa.json") -> None:
+        self.registro = registro
+        self.recientes: list[float] = []
+
+    def _cargar(self) -> None:
+        try:
+            self.recientes = json.loads(self.registro.read_text())
+        except (OSError, ValueError):
+            self.recientes = []
+
+    def _guardar(self) -> None:
+        try:
+            self.registro.parent.mkdir(parents=True, exist_ok=True)
+            self.registro.write_text(json.dumps(self.recientes))
+        except OSError:
+            pass  # sin registro se arriesga un 429, no la corrección
+
+    def tomar(self) -> None:
+        while True:
+            self._cargar()
+            ahora = time.time() * 1000
+            self.recientes = [t for t in self.recientes if ahora - t < VENTANA_MS]
+            ultimo_segundo = sum(1 for t in self.recientes if ahora - t < 1000)
+            if ultimo_segundo < POR_SEGUNDO and len(self.recientes) < POR_DOS_MINUTOS:
+                self.recientes.append(ahora)
+                self._guardar()
+                return
+            if ultimo_segundo >= POR_SEGUNDO:
+                espera = 0.12
+            else:
+                espera = (VENTANA_MS - (ahora - self.recientes[0]) + 100) / 1000
+            time.sleep(espera)
+
+
+class ClienteRiot:
+    def __init__(self, clave: str, region: str = "americas", plataforma: str = "la1") -> None:
+        self.clave = clave
+        self.region = region          # Account-V1 y Match-V5
+        self.plataforma = plataforma  # League-V4
+        self.limitador = LimitadorDeTasa()
+
+    def obtener(self, url: str, reintentos: int = 4):
+        for intento in range(reintentos + 1):
+            self.limitador.tomar()
+            pedido = urllib.request.Request(url, headers={"X-Riot-Token": self.clave})
+            try:
+                with urllib.request.urlopen(pedido, timeout=30) as respuesta:
+                    return json.load(respuesta)
+            except urllib.error.HTTPError as e:
+                if e.code == 429 and intento < reintentos:
+                    espera = int(e.headers.get("Retry-After", "5"))
+                    print(f"  429: límite de tasa, esperando {espera} s")
+                    time.sleep(espera + 1)
+                    continue
+                if e.code in (401, 403):
+                    raise ErrorRiot(
+                        f"La API rechazó la clave ({e.code}). Las de desarrollo vencen cada 24 h."
+                    ) from None
+                if e.code == 404:
+                    raise ErrorRiot(f"No encontrado: {url}") from None
+                if e.code >= 500 and intento < reintentos:
+                    time.sleep(2 * (intento + 1))
+                    continue
+                raise ErrorRiot(f"API de Riot {e.code} para {url}") from None
+            except urllib.error.URLError as e:
+                if intento < reintentos:
+                    time.sleep(2 * (intento + 1))
+                    continue
+                raise ErrorRiot(f"Sin conexión con la API de Riot: {e.reason}") from None
+        raise ErrorRiot(f"Se agotaron los reintentos para {url}")
+
+    # --- Account-V1 -------------------------------------------------------------
+
+    def puuid(self, riot_id: str) -> str:
+        nombre, _, etiqueta = riot_id.partition("#")
+        if not etiqueta:
+            raise ErrorRiot(f'El Riot ID debe ser "Nombre#TAG", llegó "{riot_id}"')
+        url = (
+            f"https://{self.region}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/"
+            f"{urllib.parse.quote(nombre)}/{urllib.parse.quote(etiqueta)}"
+        )
+        return self.obtener(url)["puuid"]
+
+    # --- Match-V5 ---------------------------------------------------------------
+
+    def ids_partidas(self, puuid: str, cola: int | None = COLA_CLASIFICATORIA,
+                     cantidad: int = 20, inicio: int = 0) -> list[str]:
+        ids: list[str] = []
+        while len(ids) < cantidad:
+            lote = min(100, cantidad - len(ids))
+            consulta = {"start": inicio + len(ids), "count": lote}
+            if cola is not None:
+                consulta["queue"] = cola
+            url = (
+                f"https://{self.region}.api.riotgames.com/lol/match/v5/matches/by-puuid/"
+                f"{puuid}/ids?{urllib.parse.urlencode(consulta)}"
+            )
+            pagina = self.obtener(url)
+            ids.extend(pagina)
+            if len(pagina) < lote:
+                break
+        return ids
+
+    def partida(self, id_partida: str) -> dict:
+        return self.obtener(f"https://{self.region}.api.riotgames.com/lol/match/v5/matches/{id_partida}")
+
+    # --- League-V4 --------------------------------------------------------------
+
+    def rangos(self, puuid: str) -> list[dict]:
+        """Rango público actual (tier, división, LP, victorias, derrotas). No es el MMR."""
+        return self.obtener(
+            f"https://{self.plataforma}.api.riotgames.com/lol/league/v4/entries/by-puuid/{puuid}"
+        )

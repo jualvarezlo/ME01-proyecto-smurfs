@@ -12,5 +12,5 @@ __pycache__/
 
 # Clave de la API de Riot y datos reales (traen datos de terceros)
 .env
-datos/crudos/
+codigo/datos/
 *.db
