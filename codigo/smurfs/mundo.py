@@ -49,6 +49,7 @@ class Config:
     inclinacion_smurf: float = 3.0     # pendiente logística en σ: más habilidad, más smurfeo
     dia_smurfs: int = 15               # antes de este día no hay smurfs (las demás cuentas se asientan)
     prob_jugar_smurf: float = 0.6      # qué parte de sus partidas juega en la secundaria
+    prob_disfraz_smurf: float = 0.0    # en la secundaria, P(elegir un campeón al azar para no delatarse)
     nivel_smurf: tuple = (30, 45)
     # Partida
     duracion_media_s: float = 1800.0
@@ -191,7 +192,10 @@ class Mundo:
 
     # --- Una partida ----------------------------------------------------------------
 
-    def campeon(self, persona: Persona) -> int:
+    def campeon(self, cuenta: Cuenta) -> int:
+        persona = cuenta.persona
+        if cuenta.secundaria and self.rng.random() < self.config.prob_disfraz_smurf:
+            return self.rng.randint(1, self.config.campeones)
         if self.rng.random() < self.config.prob_fuera_de_pool:
             return self.rng.randint(1, self.config.campeones)
         return self.rng.choices(persona.pool, weights=persona.pesos_pool)[0]
@@ -232,7 +236,7 @@ class Mundo:
             "equipo": equipo,
             "gano": int(gano),
             "rol": rol,
-            "campeon": f"C{self.campeon(cuenta.persona):02d}",
+            "campeon": f"C{self.campeon(cuenta):02d}",
             "nivel_cuenta": cuenta.nivel,
             # K/D/A dependen mucho de ganar (lección de lol-coach: confundidos con el resultado)
             "asesinatos": _poisson(rng, k * escala * math.exp(0.25 * z + 0.35 * w + 2 * choque)),

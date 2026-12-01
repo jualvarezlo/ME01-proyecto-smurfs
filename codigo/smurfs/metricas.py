@@ -50,6 +50,11 @@ def resumen(ruta, tolerancia: float = 0.10, min_partidas: int = 10) -> dict:
 
     # --- Calidad del emparejamiento ---
     filas = bd.execute("SELECT dia, prob_a_real, hay_smurf FROM verdad_partidas").fetchall()
+    # Calibración de lo que predice el sistema: Brier contra el resultado observado
+    predichas = bd.execute(
+        """SELECT v.prob_a_sistema, p.gano FROM verdad_partidas v
+           JOIN participantes p ON p.partida = v.partida AND p.equipo = 100
+           GROUP BY v.partida""").fetchall()
     desb = lambda p: abs(p - 0.5) > 0.25  # noqa: E731
     despues = [f for f in filas if f[0] >= dia_smurfs]
     con = [f for f in despues if f[2]]
@@ -61,6 +66,7 @@ def resumen(ruta, tolerancia: float = 0.10, min_partidas: int = 10) -> dict:
         "frac_desbalanceadas_con_smurf": mean(desb(p) for _, p, _ in con) if con else None,
         "frac_desbalanceadas_sin_smurf": mean(desb(p) for _, p, _ in sin) if sin else None,
         "partidas_con_smurf": len(con),
+        "brier_sistema": mean((q - g) ** 2 for q, g in predichas),
     }
 
     # --- Calificación final contra habilidad real ---
