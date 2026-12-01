@@ -67,6 +67,31 @@ class PruebasCliente(unittest.TestCase):
                 self.cliente.obtener("https://x")
 
 
+class PruebasTLS(unittest.TestCase):
+    """El Python de python.org en macOS arranca sin certificados raíz."""
+
+    def _vacio(self):
+        import ssl
+        return ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)  # verifica, pero sin certificados
+
+    def test_carga_los_del_sistema_si_el_de_python_esta_vacio(self):
+        import os
+        import ssl
+        paquete = next((r for r in riot.PAQUETES_DEL_SISTEMA if os.path.exists(r)), None)
+        if paquete is None:
+            self.skipTest("este sistema no tiene un paquete de certificados conocido")
+        with mock.patch("ssl.create_default_context", self._vacio):
+            ctx = riot.contexto_tls((paquete,))
+        self.assertGreater(ctx.cert_store_stats()["x509_ca"], 0)
+        self.assertEqual(ctx.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(ctx.check_hostname)
+
+    def test_sin_certificados_falla_con_instrucciones(self):
+        with mock.patch("ssl.create_default_context", self._vacio):
+            with self.assertRaisesRegex(riot.ErrorRiot, "Install Certificates"):
+                riot.contexto_tls(("/no/existe.pem",))
+
+
 class PruebasLimitador(unittest.TestCase):
     def test_no_pasa_de_90_en_dos_minutos(self):
         with tempfile.TemporaryDirectory() as tmp:

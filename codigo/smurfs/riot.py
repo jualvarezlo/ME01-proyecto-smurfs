@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import ssl
 import time
 import urllib.error
 import urllib.parse
@@ -27,6 +28,36 @@ COLA_CLASIFICATORIA = 420  # Solo/Dúo
 
 class ErrorRiot(RuntimeError):
     """Error de la API que el usuario puede resolver (clave vencida, Riot ID mal escrito)."""
+
+
+# Paquetes de certificados del sistema, por si el de Python está vacío.
+PAQUETES_DEL_SISTEMA = (
+    "/etc/ssl/cert.pem",                   # macOS, Alpine
+    "/etc/ssl/certs/ca-certificates.crt",  # Debian, Ubuntu
+    "/etc/pki/tls/certs/ca-bundle.crt",    # Fedora, RHEL
+)
+
+
+def contexto_tls(candidatos=PAQUETES_DEL_SISTEMA) -> ssl.SSLContext:
+    """Contexto TLS que SIEMPRE verifica el certificado del servidor.
+
+    El Python de python.org en macOS no usa los certificados del sistema: trae su propio
+    paquete, que queda vacío si no se corrió «Install Certificates.command», y entonces
+    toda conexión HTTPS falla con CERTIFICATE_VERIFY_FAILED. En ese caso se cargan los
+    certificados del sistema operativo. Nunca se desactiva la verificación.
+    """
+    contexto = ssl.create_default_context()
+    if contexto.cert_store_stats().get("x509_ca", 0) > 0:
+        return contexto
+    for ruta in candidatos:
+        if os.path.exists(ruta):
+            contexto.load_verify_locations(cafile=ruta)
+            if contexto.cert_store_stats().get("x509_ca", 0) > 0:
+                return contexto
+    raise ErrorRiot(
+        "Python no encuentra certificados raíz para verificar HTTPS. En macOS con el Python de "
+        "python.org, ejecute «/Applications/Python 3.x/Install Certificates.command»."
+    )
 
 
 def cargar_clave() -> str:
@@ -93,13 +124,14 @@ class ClienteRiot:
         self.region = region          # Account-V1 y Match-V5
         self.plataforma = plataforma  # League-V4
         self.limitador = LimitadorDeTasa()
+        self.tls = contexto_tls()
 
     def obtener(self, url: str, reintentos: int = 4):
         for intento in range(reintentos + 1):
             self.limitador.tomar()
             pedido = urllib.request.Request(url, headers={"X-Riot-Token": self.clave})
             try:
-                with urllib.request.urlopen(pedido, timeout=30) as respuesta:
+                with urllib.request.urlopen(pedido, timeout=30, context=self.tls) as respuesta:
                     return json.load(respuesta)
             except urllib.error.HTTPError as e:
                 if e.code == 429 and intento < reintentos:
