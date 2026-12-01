@@ -78,7 +78,9 @@ def simular(config: Config, sistema: Sistema, salida: Path, progreso: bool = Tru
                                [(pid, c, sistema.estimar(c)) for c in ids_a + ids_b])
 
                 resultado = mundo.jugar(equipo_a, equipo_b)
-                sistema.actualizar(ids_a, ids_b, resultado["gana_a"], resultado["filas"])
+                for f in resultado["filas"]:
+                    f["duracion_s"] = resultado["duracion_s"]
+                sistema.actualizar(ids_a, ids_b, resultado["gana_a"], resultado["filas"], partida=pid)
 
                 inicio = dia * MS_DIA + ronda * (MS_DIA // config.rondas_por_dia)
                 bd.execute("INSERT INTO partidas VALUES (?, ?, ?, ?, ?, ?)",
@@ -94,6 +96,8 @@ def simular(config: Config, sistema: Sistema, salida: Path, progreso: bool = Tru
                            (pid, dia, prob_real, prob_sistema, int(hay_smurf)))
                 for ct in (*equipo_a.values(), *equipo_b.values()):
                     ct.subir_nivel()
+        if hasattr(sistema, "fin_de_dia"):
+            sistema.fin_de_dia(dia)
         if progreso and (dia + 1) % 10 == 0:
             print(f"  día {dia + 1}/{config.dias}: {n_partida} partidas")
 

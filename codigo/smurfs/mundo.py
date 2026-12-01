@@ -53,6 +53,11 @@ class Config:
     # Partida
     duracion_media_s: float = 1800.0
     duracion_desv_s: float = 300.0
+    # Ruido de las estadísticas. `ruido_linea` es un choque común a TODAS las estadísticas
+    # de un duelo (el enfrentamiento de campeones, un mal inicio): no se promedia sumando
+    # rasgos, así que limita cuánto dicen las estadísticas sobre la habilidad.
+    ruido_estadisticas: float = 0.08
+    ruido_linea: float = 0.15
 
 
 @dataclass
@@ -204,20 +209,23 @@ class Mundo:
         duracion = min(3000.0, max(900.0, rng.gauss(c.duracion_media_s, c.duracion_desv_s)))
         minutos = duracion / 60.0
 
+        choque = {rol: rng.gauss(0.0, c.ruido_linea) for rol in equipo_a}
         filas = []
-        for equipo, rival, gano, codigo in ((equipo_a, equipo_b, gana_a, 100),
-                                            (equipo_b, equipo_a, not gana_a, 200)):
+        for equipo, rival, gano, codigo, lado in ((equipo_a, equipo_b, gana_a, 100, 1.0),
+                                                  (equipo_b, equipo_a, not gana_a, 200, -1.0)):
             for rol, cuenta in equipo.items():
                 z = (desempeno[cuenta.id] - desempeno[rival[rol].id]) / c.beta
                 w = 1.0 if gano else -1.0
-                filas.append(self._estadisticas(cuenta, rol, codigo, gano, z, w, minutos))
+                filas.append(self._estadisticas(cuenta, rol, codigo, gano, z, w, minutos,
+                                                lado * choque[rol]))
         return {"gana_a": gana_a, "duracion_s": round(duracion), "filas": filas}
 
     def _estadisticas(self, cuenta: Cuenta, rol: str, equipo: int, gano: bool,
-                      z: float, w: float, minutos: float) -> dict:
+                      z: float, w: float, minutos: float, choque: float = 0.0) -> dict:
         rng = self.rng
         oro, cs, vision, dano, k, d, a = BASE[rol]
-        ruido = lambda: math.exp(rng.gauss(0.0, 0.08))  # noqa: E731
+        sd = self.config.ruido_estadisticas
+        ruido = lambda: math.exp(choque + rng.gauss(0.0, sd))  # noqa: E731
         escala = minutos / 30.0
         return {
             "cuenta": cuenta.id,
@@ -227,8 +235,8 @@ class Mundo:
             "campeon": f"C{self.campeon(cuenta.persona):02d}",
             "nivel_cuenta": cuenta.nivel,
             # K/D/A dependen mucho de ganar (lección de lol-coach: confundidos con el resultado)
-            "asesinatos": _poisson(rng, k * escala * math.exp(0.25 * z + 0.35 * w)),
-            "muertes": _poisson(rng, d * escala * math.exp(-0.20 * z - 0.35 * w)),
+            "asesinatos": _poisson(rng, k * escala * math.exp(0.25 * z + 0.35 * w + 2 * choque)),
+            "muertes": _poisson(rng, d * escala * math.exp(-0.20 * z - 0.35 * w - 2 * choque)),
             "asistencias": _poisson(rng, a * escala * math.exp(0.05 * z + 0.30 * w)),
             "oro": round(minutos * oro * (1 + 0.06 * z + 0.05 * w) * ruido()),
             "cs": round(minutos * cs * (1 + 0.07 * z + 0.02 * w) * ruido()),

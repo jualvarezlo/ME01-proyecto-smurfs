@@ -14,14 +14,40 @@ import sys
 import time
 from pathlib import Path
 
+from dataclasses import replace
+
+from smurfs.bayes import Bayesiano, calibrar_bd
 from smurfs.calificacion import Elo
+from smurfs.estadisticas import Calibracion
+from smurfs.identidad import BayesianoConIdentidad
 from smurfs.metricas import resumen
 from smurfs.mundo import Config
 from smurfs.simulador import simular
 
+
+def calibracion_sim(config: Config) -> Calibracion:
+    """Calibra el modelo de duelos en un mundo APARTE (otra semilla, sin smurfs), para no
+    ajustar y evaluar con los mismos datos. Se guarda en datos/ y se reutiliza."""
+    ruta = Path("datos") / f"calibracion-sim-s{config.semilla}.json"
+    if ruta.exists():
+        return Calibracion.cargar(ruta)
+    print("Calibrando el modelo de duelos en un mundo aparte…")
+    otro = replace(config, semilla=config.semilla + 1000, frac_smurfs=0.0)
+    bd = simular(otro, Bayesiano(beta=config.beta), Path("datos") / f"calibracion-sim-s{config.semilla}.db",
+                 progreso=False)
+    cal = calibrar_bd(bd, beta=config.beta)
+    cal.guardar(ruta)
+    return cal
+
+
 SISTEMAS = {
-    "elo": lambda: Elo(k=32),
-    "elo-k64": lambda: Elo(k=32, k_provisional=64),
+    "elo": lambda c: Elo(k=32),
+    "elo-k64": lambda c: Elo(k=32, k_provisional=64),
+    "bayes": lambda c: Bayesiano(c.mu, c.sigma, c.beta),
+    "bayes+est": lambda c: Bayesiano(c.mu, c.sigma, c.beta, calibracion=calibracion_sim(c)),
+    "bayes+id": lambda c: BayesianoConIdentidad(Bayesiano(c.mu, c.sigma, c.beta), desde_dia=c.dia_smurfs),
+    "bayes+est+id": lambda c: BayesianoConIdentidad(
+        Bayesiano(c.mu, c.sigma, c.beta, calibracion=calibracion_sim(c)), desde_dia=c.dia_smurfs),
 }
 
 
@@ -41,7 +67,7 @@ def main() -> int:
     salida = a.salida or Path("datos") / f"sim-{a.sistema}-s{a.semilla}.db"
     t0 = time.time()
     print(f"Simulando {config.personas} personas, {config.dias} días, sistema {a.sistema}…")
-    simular(config, SISTEMAS[a.sistema](), salida)
+    simular(config, SISTEMAS[a.sistema](config), salida)
     print(f"Listo en {time.time() - t0:.1f} s → {salida}\n")
     print(json.dumps(resumen(salida), indent=2, ensure_ascii=False))
     return 0

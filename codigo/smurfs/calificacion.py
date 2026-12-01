@@ -23,7 +23,7 @@ class Sistema(Protocol):
     def prob_gana_a(self, equipo_a: Iterable[str], equipo_b: Iterable[str]) -> float: ...
 
     def actualizar(self, equipo_a: list[str], equipo_b: list[str], gana_a: bool,
-                   filas: list[dict] | None = None) -> None: ...
+                   filas: list[dict] | None = None, partida: str = "") -> None: ...
 
 
 class Elo:
@@ -53,7 +53,7 @@ class Elo:
     def prob_gana_a(self, equipo_a, equipo_b) -> float:
         return 1.0 / (1.0 + 10 ** ((self._promedio(equipo_b) - self._promedio(equipo_a)) / 400.0))
 
-    def actualizar(self, equipo_a, equipo_b, gana_a, filas=None) -> None:
+    def actualizar(self, equipo_a, equipo_b, gana_a, filas=None, partida="") -> None:
         esperado = self.prob_gana_a(equipo_a, equipo_b)
         resultado = 1.0 if gana_a else 0.0
         for equipo, signo in ((equipo_a, 1.0), (equipo_b, -1.0)):

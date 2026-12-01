@@ -115,3 +115,43 @@ def resumen(ruta, tolerancia: float = 0.10, min_partidas: int = 10) -> dict:
     }
     bd.close()
     return {"calidad": calidad, "precision": precision, "smurfs": smurfs}
+
+
+# --- Identidad ------------------------------------------------------------------
+
+
+def auc(puntajes: list[float], etiquetas: list[bool]) -> float:
+    """Área bajo la curva ROC (Mann-Whitney), con empates a la mitad."""
+    pos = [s for s, e in zip(puntajes, etiquetas) if e]
+    neg = [s for s, e in zip(puntajes, etiquetas) if not e]
+    if not pos or not neg:
+        return float("nan")
+    rangos = _rangos(pos + neg)
+    suma_pos = sum(rangos[: len(pos)]) + len(pos)  # rangos desde 1
+    return (suma_pos - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg))
+
+
+def evaluar_identidad(ruta, resultado, umbral: float = 0.5) -> dict:
+    """Compara la inferencia de identidad contra la verdad del simulador."""
+    bd = sqlite3.connect(ruta)
+    verdad = {c: (p, s) for c, p, s in bd.execute("SELECT cuenta, persona, secundaria FROM verdad_cuentas")}
+    bd.close()
+    principal_de = {}
+    for c, (p, s) in verdad.items():
+        if not s:
+            principal_de[p] = c
+    cuentas = [c for c in resultado.p_secundaria if c in verdad]
+    es_sec = [bool(verdad[c][1]) for c in cuentas]
+    marcadas = [c for c in cuentas if resultado.p_secundaria[c] >= umbral]
+    vp = sum(verdad[c][1] for c in marcadas)
+    total_sec = sum(es_sec)
+    dueno_ok = sum(1 for c in marcadas if verdad[c][1]
+                   and resultado.dueno_moda[c] == principal_de.get(verdad[c][0]))
+    return {
+        "auc_secundaria": auc([resultado.p_secundaria[c] for c in cuentas], es_sec),
+        "secundarias_reales": total_sec,
+        "marcadas": len(marcadas),
+        "precision": vp / len(marcadas) if marcadas else None,
+        "exhaustividad": vp / total_sec if total_sec else None,
+        "dueno_correcto_entre_aciertos": dueno_ok / vp if vp else None,
+    }
