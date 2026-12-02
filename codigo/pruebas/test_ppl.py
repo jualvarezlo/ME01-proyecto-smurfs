@@ -128,6 +128,18 @@ class PruebasMotor(unittest.TestCase):
         muestras = [ppl.Poisson(4.0).muestrear(rng) for _ in range(20_000)]
         self.assertAlmostEqual(sum(muestras) / len(muestras), 4.0, delta=0.06)
 
+    def test_poisson_tasas_grandes(self):
+        # Antes, con lam ≳ 745, exp(-lam) daba 0 y la inversión no terminaba nunca.
+        rng = random.Random(9)
+        for lam in (0.3, 29.0, 75.0, 2000.0):
+            n = 4000
+            xs = [ppl.muestrear_poisson(rng, lam) for _ in range(n)]
+            media = sum(xs) / n
+            var = sum((x - media) ** 2 for x in xs) / (n - 1)
+            self.assertAlmostEqual(media, lam, delta=5 * math.sqrt(lam / n))
+            self.assertAlmostEqual(var / lam, 1.0, delta=0.12)
+        self.assertEqual(ppl.muestrear_poisson(rng, 0.0), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

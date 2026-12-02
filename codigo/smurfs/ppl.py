@@ -111,21 +111,37 @@ class UniformeEntera(Distribucion):
         return MENOS_INF
 
 
+POISSON_TRAMO = 30.0
+
+
+def muestrear_poisson(rng, lam: float) -> int:
+    """Muestra exacta de Poisson(lam) por inversión secuencial, para cualquier lam.
+
+    La inversión arranca en exp(-lam), que se vuelve 0 en coma flotante para lam grande
+    (≈ 745) y deja el bucle girando para siempre. Como la suma de Poissons independientes
+    es Poisson, lam se parte en tramos de a lo sumo 30, donde exp(-30) ≈ 1e-13 es exacto.
+    El corte con p == 0 cubre el caso en que el redondeo deja la acumulada apenas bajo u.
+    """
+    total = 0
+    while lam > 0:
+        tramo = min(lam, POISSON_TRAMO)
+        lam -= tramo
+        k, p = 0, math.exp(-tramo)
+        acumulada, u = p, rng.random()
+        while u > acumulada and p > 0:
+            k += 1
+            p *= tramo / k
+            acumulada += p
+        total += k
+    return total
+
+
 @dataclass(frozen=True)
 class Poisson(Distribucion):
     lam: float
 
     def muestrear(self, rng):
-        # Inversión secuencial; suficiente para tasas moderadas.
-        if self.lam > 60:
-            return max(0, round(rng.gauss(self.lam, math.sqrt(self.lam))))
-        k, p = 0, math.exp(-self.lam)
-        acumulada, u = p, rng.random()
-        while u > acumulada:
-            k += 1
-            p *= self.lam / k
-            acumulada += p
-        return k
+        return muestrear_poisson(rng, self.lam)
 
     def log_p(self, x):
         if not isinstance(x, int) or isinstance(x, bool) or x < 0:

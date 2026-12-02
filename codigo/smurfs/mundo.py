@@ -23,6 +23,8 @@ import math
 import random
 from dataclasses import dataclass, field
 
+from .ppl import muestrear_poisson
+
 ROLES = ("TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY")
 
 
@@ -59,6 +61,11 @@ class Config:
     # rasgos, así que limita cuánto dicen las estadísticas sobre la habilidad.
     ruido_estadisticas: float = 0.08
     ruido_linea: float = 0.15
+    # Cuánto pesa el desempeño (y por tanto la habilidad) en las estadísticas; 1 es el
+    # mundo de los escenarios 1–3. En datos reales de LAN y NA las estadísticas dependen
+    # de ganar tanto como aquí pero de la habilidad de 4 a 6 veces menos (b/s ≈ 0.05–0.09
+    # contra ≈ 0.34): `peso_habilidad` = 0.15 reproduce ambas (b/s ≈ 0.08, c/s ≈ 0.58) sin tocar la dependencia de ganar.
+    peso_habilidad: float = 1.0
 
 
 @dataclass
@@ -99,14 +106,7 @@ BASE = {
 }
 
 
-def _poisson(rng: random.Random, lam: float) -> int:
-    k, p = 0, math.exp(-lam)
-    acumulada, u = p, rng.random()
-    while u > acumulada:
-        k += 1
-        p *= lam / k
-        acumulada += p
-    return k
+_poisson = muestrear_poisson  # exacta para cualquier tasa (ver ppl)
 
 
 class Mundo:
@@ -218,7 +218,7 @@ class Mundo:
         for equipo, rival, gano, codigo, lado in ((equipo_a, equipo_b, gana_a, 100, 1.0),
                                                   (equipo_b, equipo_a, not gana_a, 200, -1.0)):
             for rol, cuenta in equipo.items():
-                z = (desempeno[cuenta.id] - desempeno[rival[rol].id]) / c.beta
+                z = c.peso_habilidad * (desempeno[cuenta.id] - desempeno[rival[rol].id]) / c.beta
                 w = 1.0 if gano else -1.0
                 filas.append(self._estadisticas(cuenta, rol, codigo, gano, z, w, minutos,
                                                 lado * choque[rol]))

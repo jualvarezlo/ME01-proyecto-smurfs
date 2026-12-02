@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from smurfs.calificacion import Elo  # noqa: E402
 from smurfs.emparejamiento import Emparejador  # noqa: E402
 from smurfs.metricas import resumen, spearman  # noqa: E402
-from smurfs.mundo import ROLES, Config  # noqa: E402
+from smurfs.mundo import ROLES, Config, Mundo  # noqa: E402
 from smurfs.simulador import simular  # noqa: E402
 
 CONFIG = Config(semilla=11, personas=250, dias=12, dia_smurfs=5, frac_smurfs=0.08)
@@ -59,9 +59,12 @@ class PruebasSimulador(unittest.TestCase):
         self.assertEqual(secundarias, round(CONFIG.frac_smurfs * CONFIG.personas))
 
     def test_smurfs_son_mas_habiles(self):
-        h_s, h_t = self.bd.execute(
-            """SELECT avg(CASE WHEN secundaria = 1 THEN habilidad END), avg(habilidad)
-               FROM verdad_cuentas""").fetchone()
+        # Sobre una población grande: con las ~20 secundarias del mundo de prueba la media
+        # varía ±σ/√20 ≈ 80 entre semillas, y la prueba dependería de la suerte.
+        mundo = Mundo(Config(semilla=3, personas=5000, frac_smurfs=0.06))
+        secundarias = mundo.abrir_smurfs(dia=0)
+        h_s = sum(c.persona.habilidad for c in secundarias) / len(secundarias)
+        h_t = sum(p.habilidad for p in mundo.personas) / len(mundo.personas)
         self.assertGreater(h_s, h_t + 0.3 * CONFIG.sigma)
 
     def test_smurfs_tienen_nivel_bajo(self):
