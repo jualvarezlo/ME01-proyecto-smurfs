@@ -32,6 +32,7 @@ codigo/
 ├── escenarios.py       CLI: escenarios 1–4 con varias semillas → resultados/
 ├── descargar.py        CLI: partidas reales de la API de Riot → datos/*.db
 ├── identidad_real.py   CLI: identidad sobre partidas reales, con control placebo → resultados/
+├── exportar_figuras.py CLI: datos de cada figura del literal f → resultados/figuras/*.csv
 ├── ARQUITECTURA.md     documentación técnica
 ├── smurfs/
 │   ├── ppl.py          lenguaje probabilístico: sample/observe, trazas, ponderación, MH (§18.4)
@@ -127,6 +128,19 @@ Lectura rápida (el análisis va en el literal f):
   En los datos reales de NA esa misma evidencia no distingue a las candidatas de un control placebo (ver
   abajo).
 
+## Datos para las figuras
+
+```bash
+python3 exportar_figuras.py     # después de escenarios.py; unos 3 min
+```
+
+Escribe en [`resultados/figuras/`](resultados/figuras/) un CSV por figura del documento de
+experimentación, con biblioteca estándar: ubicación de smurfs partida a partida, sistemas en los escenarios
+2 y 4, simulador contra datos reales, curvas ROC de la identidad, real contra placebo, convergencia del
+motor a la respuesta exacta, la trayectoria de una cuenta smurf y la distribución de P(gana A). El
+[README de esa carpeta](resultados/figuras/README.md) dice qué gráfica sale de cada archivo. Graficar
+queda para otro script (matplotlib, si el profesor lo autoriza) o para una hoja de cálculo.
+
 ## El motor probabilístico
 
 `ppl.py` define modelos como funciones de Python con `m.sample(dirección, distribución)` y
@@ -189,8 +203,8 @@ cuánto dice un duelo de la habilidad y C/S cuánto dice de ganar:
 |---|---|---|
 | LAN (1414 duelos) | 0,04–0,11 | 0,41–0,72 |
 | NA (2756 duelos) | 0,05–0,09 | 0,48–0,89 |
-| Simulador, `peso_habilidad` = 1 (escenarios 1–3) | 0,29–0,39 | 0,52 |
-| Simulador, `peso_habilidad` = 0,15 (escenario 4) | 0,05–0,12 | 0,58 |
+| Simulador, `peso_habilidad` = 1 (escenarios 1–3) | 0,34–0,38 | 0,51–0,59 |
+| Simulador, `peso_habilidad` = 0,15 (escenario 4) | 0,05–0,09 | 0,51–0,65 |
 
 En las dos regiones, las estadísticas dicen de 4 a 6 veces menos de la habilidad de lo que asumía el
 simulador. Por eso existe el escenario 4. Como el rango es una medida ruidosa de la habilidad, los B/S

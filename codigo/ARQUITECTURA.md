@@ -56,7 +56,7 @@ código corre sobre partidas simuladas (con verdad de terreno) y reales (sin ell
 
 Scripts: `simular.py` (una corrida), `escenarios.py` (escenarios 1–4 con varias semillas),
 `descargar.py` (partidas reales), `identidad_real.py` (identidad sobre partidas reales con control
-placebo).
+placebo), `exportar_figuras.py` (tablas para las figuras del literal f).
 
 ## El modelo
 
@@ -159,8 +159,8 @@ P(secundaria) ≥ 0,5 hereda la creencia posterior de su dueño.
 
 | Configuración | B/S | C/S |
 |---|---|---|
-| Simulador, `peso_habilidad` = 1 | 0,34 (0,29–0,39) | 0,52 |
-| Simulador, `peso_habilidad` = 0,15 | 0,08 (0,05–0,12) | 0,58 |
+| Simulador, `peso_habilidad` = 1 (calibraciones de los escenarios) | 0,36 (0,34–0,38) | 0,55 |
+| Simulador, `peso_habilidad` = 0,15 (calibraciones de los escenarios) | 0,07 (0,05–0,09) | 0,58 |
 | Simulador, `ruido_linea` = 1,2 | 0,06 | 0,12 |
 | LAN real (1414 duelos con ambos rangos) | 0,04–0,11 | 0,41–0,72 |
 | NA apex real (2756 duelos) | 0,05–0,09 | 0,48–0,89 |

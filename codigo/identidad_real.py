@@ -28,6 +28,7 @@ con su tier: el LP exacto de una cuenta Challenger la identifica en la escalera 
 from __future__ import annotations
 
 import argparse
+import csv
 import math
 import random
 import sqlite3
@@ -113,7 +114,7 @@ def main() -> int:
     bd.close()
 
     # Placebo: principales emparejadas por número de partidas, marcadas como nivel 1.
-    tasas_placebo = []
+    tasas_placebo, valores_placebo = [], []
     principales = [c for c in datos.cuentas if datos.nivel[c] >= 100]
     for sorteo in range(a.placebos):
         rng = random.Random(100 + sorteo)
@@ -128,6 +129,7 @@ def main() -> int:
         r = MuestreadorIdentidad(datos_p, previa, semilla=50 + sorteo, habilidad_inicial=inicial,
                                  sd_inicial=sd).correr(a.quemado, a.muestras)
         marcadas = sum(r.p_secundaria[c] >= 0.5 for c in placebo)
+        valores_placebo += [(sorteo + 1, r.p_secundaria[c], partidas_de.get(c, 0)) for c in placebo]
         tasas_placebo.append((marcadas, statistics.mean(r.p_secundaria[c] for c in placebo),
                               max(r.p_secundaria[c] for c in placebo)))
         print(f"  placebo {sorteo + 1}: {marcadas} de {len(placebo)} marcadas")
@@ -196,6 +198,17 @@ def main() -> int:
             + (f"{f['coseno']:.2f}" if f["coseno"] is not None else "—") + f" | {f['habilidad']:.0f} |")
     salida.parent.mkdir(parents=True, exist_ok=True)
     salida.write_text("\n".join(lineas) + "\n", encoding="utf-8")
+
+    # Datos de la figura 5 (candidatas reales contra placebos), sin hashes: no hacen falta.
+    figura = Path("resultados") / "figuras" / f"5-identidad-{a.bd.stem}-vs-placebo.csv"
+    figura.parent.mkdir(parents=True, exist_ok=True)
+    with open(figura, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["grupo", "sorteo", "p_secundaria", "partidas"])
+        for fila in filas:
+            w.writerow(["candidata real", "", round(fila["p_sec"], 5), fila["partidas"]])
+        for sorteo, p_sec, n in valores_placebo:
+            w.writerow(["placebo", sorteo, round(p_sec, 5), n])
     print(f"\nP(secundaria) ≥ 0,5: {len(altas)} de {len(candidatas)} ({len(estables)} con el mismo dueño en "
           f"todas las cadenas). Reporte en {salida}")
     return 0
