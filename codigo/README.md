@@ -1,7 +1,8 @@
 # Código
 
-Python ≥ 3.9 con **solo la biblioteca estándar**. Sin librería de estructuras de datos por ahora. Los
-algoritmos del capítulo 18 se implementan desde cero.
+Python ≥ 3.9 con **solo la biblioteca estándar**, sin librería de estructuras de datos. Los algoritmos del
+capítulo 18 se implementan desde cero. Cómo está hecho por dentro (módulos, modelo, algoritmos, esquema de
+datos, decisiones): [`ARQUITECTURA.md`](ARQUITECTURA.md).
 
 ## Cómo correrlo
 
@@ -22,14 +23,16 @@ uv run python -m unittest discover -s pruebas
 
 `pyproject.toml` no declara dependencias: uv solo crea `.venv/` (fuera de git) y corre los scripts.
 
-Las 47 pruebas pasan con Python 3.9.6 (Apple), 3.12.13 (uv), 3.13.5 (python.org) y 3.14.5 (Homebrew), y
-una misma simulación da resultados idénticos con uv y con `python3`.
+Las pruebas pasan con Python 3.9.6 (Apple), 3.12.13 (uv), 3.13.5 (python.org) y 3.14.5 (Homebrew), y una
+misma simulación da resultados idénticos con uv y con `python3`.
 
 ```
 codigo/
 ├── simular.py          CLI: escalera simulada con smurfs → datos/sim-*.db + métricas
-├── escenarios.py       CLI: escenarios 1–3 con varias semillas → resultados/
-├── descargar.py        CLI: partidas reales de la API de Riot → datos/partidas.db
+├── escenarios.py       CLI: escenarios 1–4 con varias semillas → resultados/
+├── descargar.py        CLI: partidas reales de la API de Riot → datos/*.db
+├── identidad_real.py   CLI: identidad sobre partidas reales, con control placebo → resultados/
+├── ARQUITECTURA.md     documentación técnica
 ├── smurfs/
 │   ├── ppl.py          lenguaje probabilístico: sample/observe, trazas, ponderación, MH (§18.4)
 │   ├── modelo.py       el modelo de universo abierto escrito en ppl.py (§18.2)
@@ -42,8 +45,10 @@ codigo/
 │   ├── simulador.py    bucle cola → emparejador → partida → calificación; escribe SQLite
 │   ├── metricas.py     calidad del emparejamiento, Spearman, partidas hasta ubicar un smurf
 │   ├── riot.py         cliente Account-V1, Match-V5, League-V4 + limitador de tasa
-│   └── datos.py        esquema SQLite e ingesta anonimizada
-├── pruebas/            unittest (53 pruebas, ~15 s, sin red)
+│   ├── datos.py        esquema SQLite e ingesta anonimizada
+│   └── reales.py       rango público como medida externa de habilidad
+├── pruebas/            unittest (54 pruebas, ~15 s, sin red)
+├── resultados/         CSV y resúmenes de los escenarios (en git)
 ├── pyproject.toml, .python-version, uv.lock   opcionales, para uv
 ├── .env.example        plantilla de la clave de la API
 └── datos/              (fuera de git) bases, JSON crudos, sal del hash, registro de tasa
@@ -54,6 +59,7 @@ codigo/
 ```bash
 python3 simular.py                    # 1000 personas, 40 días, smurfs desde el día 15, Elo
 python3 simular.py --sistema elo-k64  # Elo con K = 64 en las 10 primeras partidas de cada cuenta
+python3 simular.py --sistema bayes+est --peso-habilidad 0.15   # estadísticas tan débiles como las reales
 ```
 
 Unos 2 s por corrida. La base de salida tiene las mismas tablas que la de datos reales (`partidas`,
@@ -71,24 +77,55 @@ Sistemas (`--sistema`):
 `bayes+est` calibra el modelo de duelos en un mundo aparte (semilla + 1000, sin smurfs) y lo guarda en
 `datos/calibracion-sim-s<semilla>.json`.
 
-Una sola corrida (semilla 7, 1000 personas, 40 días, 60 smurfs con habilidad media +0,75 σ). Los
-escenarios con varias semillas están por hacer:
+## Escenarios
 
-| Sistema | Spearman | Desbalanceadas | Partidas hasta ubicar un smurf (media) | Nunca ubicados | Desbalanceadas antes de ubicar | Tiempo |
+```bash
+python3 escenarios.py                              # 1 a 4, semillas 1–5, unos 20 min
+python3 escenarios.py --escenarios 4 --semillas 1  # uno solo, rápido
+```
+
+Escribe `resultados/escenario-N.csv` (una fila por semilla y sistema) y `resultados/resumen.md` (media ±
+desviación entre semillas). Todas las corridas: 1000 personas, 40 días; con smurfs, el 6 % de las personas
+abre una secundaria el día 15. «Desbalanceada» = P(gana A) real fuera de [0,25; 0,75].
+
+| Escenario | Pregunta | Configuración |
+|---|---|---|
+| 1 | ¿Qué tan bien recupera cada sistema la habilidad y qué tan parejas salen las partidas? | Sin smurfs |
+| 2 | ¿Cuántas partidas tarda cada sistema en ubicar a un smurf y cuántas partidas desbalanceadas causa mientras tanto? | Con smurfs |
+| 3 | ¿El MCMC de identidad encuentra a las secundarias y a su dueño? | Smurfs que eligen campeones al azar con prob. 0; 0,5; 0,9 |
+| 4 | ¿Qué queda de lo anterior si las estadísticas dicen tan poco como las reales? | Escenarios 2 y 3 con `peso_habilidad` = 0,15 |
+
+Resultados principales (5 semillas; tablas completas en [`resultados/resumen.md`](resultados/resumen.md)):
+
+| Sistema | Spearman (esc. 1) | Desbalanceadas (esc. 1) | Partidas hasta ubicar (esc. 2) | Desbalanceadas antes de ubicar (esc. 2) | Partidas hasta ubicar (esc. 4) | Desbalanceadas antes de ubicar (esc. 4) |
 |---|---|---|---|---|---|---|
-| Elo | 0,871 | 51 % | 8,3 | 12 | 276 | 2 s |
-| Elo, K provisional 64 | 0,880 | 50 % | 7,5 | 11 | 229 | 2 s |
-| bayes | 0,886 | 49 % | 5,2 | 7 | 149 | 2 s |
-| bayes+id | 0,901 | 47 % | 3,3 | 4 | 98 | 23 s |
-| bayes+est | 0,977 | 19 % | 2,2 | 3 | 50 | 5 s |
-| bayes+est+id | 0,979 | 19 % | 2,0 | 6 | 52 | 43 s |
+| elo | 0,87 | 51 % | 7,5 ± 1,3 | 240 | 7,9 ± 0,5 | 249 |
+| elo-k64 | 0,89 | 49 % | 6,0 ± 1,2 | 199 | 6,6 ± 1,0 | 207 |
+| bayes | 0,90 | 46 % | 4,5 ± 0,6 | 155 | 4,7 ± 0,3 | 153 |
+| bayes+id | — | — | 4,1 ± 0,7 | 136 | 4,2 ± 0,6 | 134 |
+| bayes+est | 0,98 | 20 % | 2,8 ± 0,3 | 57 | 5,0 ± 0,7 | 155 |
+| bayes+est+id | — | — | 2,5 ± 0,4 | 54 | 4,1 ± 0,7 | 129 |
 
-«Desbalanceada» = P(gana A) real fuera de [0,25; 0,75].
+Identidad fuera de línea (escenario 3, y escenario 4 sin disfraz):
 
-Identidad fuera de línea sobre la corrida `bayes+est` (60 barridos, 6 s): AUC de P(secundaria) = 0,99;
-con umbral 0,5 marca 43 de 60 smurfs, sin falsos positivos, y acierta el dueño de los 43. Los que no marca
-tienen pocas partidas (1 a 8) o un dueño que reparte sus partidas entre varios campeones: no hay evidencia
-suficiente, y más barridos no lo cambian.
+| Disfraz | AUC | Precisión | Exhaustividad | Dueño correcto entre aciertos |
+|---|---|---|---|---|
+| 0 | 0,98 | 0,99 | 0,82 | 0,98 |
+| 0,5 | 0,73 | 1,00 | 0,11 | 0,81 |
+| 0,9 | 0,80 | 1,00 | 0,31 | 0,00 |
+| 0, estadísticas débiles | 0,98 | 0,98 | 0,76 | 0,96 |
+
+Lectura rápida (el análisis va en el literal f):
+
+- La calificación bayesiana ubica a los smurfs antes que Elo, y Elo con K provisional queda en medio.
+- Con estadísticas tan informativas como asume el simulador, los duelos de línea son lo que más
+  ayuda (`bayes+est`). Con estadísticas tan débiles como las reales (escenario 4), esa ventaja
+  desaparece: `bayes+est` tarda 5,0 partidas en ubicar a un smurf, igual que `bayes`. En ese caso lo que
+  sigue ayudando es la identidad (`bayes+est+id`: 4,1 partidas y 4,4 smurfs nunca ubicados contra 8,2).
+- En la simulación, la identidad depende sobre todo de los campeones: si el smurf los disfraza, la
+  exhaustividad cae. Con disfraz 0,9 las cuentas que todavía marca quedan asignadas al dueño equivocado.
+  En los datos reales de NA esa misma evidencia no distingue a las candidatas de un control placebo (ver
+  abajo).
 
 ## El motor probabilístico
 
@@ -129,6 +166,51 @@ python3 descargar.py "Nombre#TAG" --por-cuenta 20 --max-partidas 300 --rangos
 
 La base no guarda puuids ni Riot IDs: cada cuenta es un hash salado de 12 caracteres (`datos/sal.txt`). Los
 JSON crudos sí traen nombres, por eso todo `datos/` queda fuera de git.
+
+### Las dos descargas que se usaron
+
+```bash
+python3 descargar.py "Nombre#TAG" --por-cuenta 20 --max-partidas 300 --rangos      # LAN → datos/partidas.db
+python3 descargar.py --apex challenger grandmaster --plataforma na1 --bd datos/na1-apex.db \
+    --por-cuenta 10 --max-partidas 600 --rangos                                    # NA, unos 20 min
+```
+
+| Base | Partidas (sin remakes) | Cuentas | Cuentas con ≥ 10 partidas | Cuentas con rango |
+|---|---|---|---|---|
+| LAN, una cuenta semilla | 320 | 2864 | 21 | 2508 |
+| NA, escalera Challenger + Grandmaster | 596 | 1079 | 180 | 1122 |
+
+### Calibración contra el rango público
+
+`smurfs.reales.calibrar_con_rangos` ajusta el modelo de duelos usando el rango como habilidad. B/S es
+cuánto dice un duelo de la habilidad y C/S cuánto dice de ganar:
+
+| | B/S por rol | C/S por rol |
+|---|---|---|
+| LAN (1414 duelos) | 0,04–0,11 | 0,41–0,72 |
+| NA (2756 duelos) | 0,05–0,09 | 0,48–0,89 |
+| Simulador, `peso_habilidad` = 1 (escenarios 1–3) | 0,29–0,39 | 0,52 |
+| Simulador, `peso_habilidad` = 0,15 (escenario 4) | 0,05–0,12 | 0,58 |
+
+En las dos regiones, las estadísticas dicen de 4 a 6 veces menos de la habilidad de lo que asumía el
+simulador. Por eso existe el escenario 4. Como el rango es una medida ruidosa de la habilidad, los B/S
+reales son una cota inferior.
+
+### Identidad sobre datos reales
+
+```bash
+python3 identidad_real.py                  # datos/na1-apex.db, 3 cadenas + 3 placebos, unos 40 s
+```
+
+Escribe [`resultados/identidad-na1-apex.md`](resultados/identidad-na1-apex.md): las 44 cuentas de nivel
+< 60 con su P(secundaria), el dueño propuesto (hash), el rango de ambas y el parecido de campeones. Como no
+hay verdad de terreno, corre un **control placebo**: cuentas de nivel ≥ 100 (casi seguro principales),
+emparejadas por número de partidas y marcadas como nivel 1.
+
+Resultado: 9 de 44 candidatas reales tienen P ≥ 0,5, contra 3 a 7 de 44 placebos (media 5), y algún
+placebo llega a 0,99. **Con 596 partidas, las marcas sobre datos reales no se distinguen de falsas
+alarmas.** En la cima de NA muchos jugadores juegan los mismos pocos campeones, así que el grupo de
+campeones, que es la evidencia más fuerte en la simulación, deja de identificar a la persona.
 
 ## Pruebas
 

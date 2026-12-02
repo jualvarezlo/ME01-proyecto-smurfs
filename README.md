@@ -26,7 +26,11 @@ Programming** (pp. 641–668).
 proyecto/
 ├── README.md            ← este archivo
 ├── enunciado.md         correo del profesor
-├── codigo/              la aplicación (lenguaje por decidir)
+├── propuesta.md         alcance, modelo, escenarios y hallazgos (nota del grupo, no es entregable)
+├── codigo/              la aplicación: Python, solo biblioteca estándar
+│   ├── README.md        cómo correr todo y resultados
+│   ├── ARQUITECTURA.md  módulos, modelo, algoritmos, datos y decisiones
+│   └── resultados/      tablas de los escenarios e identidad sobre datos reales
 ├── fuentes/             material del libro (fuera de git)
 │   └── cap-18-probabilistic-programming.txt → ../produccion-audiovisual/capitulo-18/
 └── entregables/         lo que va al correo, un literal por carpeta
@@ -45,14 +49,20 @@ proyecto/
 
 - [x] Integrantes: los mismos 6 de la producción audiovisual (confirmado 30 nov)
 - [x] Problema: emparejamiento y detección de smurfs en un MOBA 5v5 como modelo de universo abierto ([`propuesta.md`](propuesta.md), 30 nov)
-- [x] Lenguaje: Python, biblioteca estándar (librería de estructuras de datos: ninguna por ahora)
+- [x] Lenguaje: Python, biblioteca estándar (librería de estructuras de datos: ninguna)
+- [x] Código: motor probabilístico, simulador, Elo, calificación bayesiana, identidad, descarga de datos reales; 54 pruebas
+- [x] Escenarios corridos con 5 semillas: 1 a 4 en simulación, más identidad sobre datos reales de NA ([`codigo/resultados/`](codigo/resultados/))
+- [x] Documentación técnica del código ([`codigo/ARQUITECTURA.md`](codigo/ARQUITECTURA.md))
 - [ ] Pedir permiso para cualquier herramienta extra (graficar, etc.), si hace falta
+
+Documentos, los escribe el grupo:
+
 - [ ] a. Marco teórico
 - [ ] b. Descripción y justificación del problema
 - [ ] c. Diseño
-- [ ] d. Código + tabla de versiones
+- [ ] d. Empaquetar el código + tabla de versiones
 - [ ] e. Manual de usuario y manual técnico
-- [ ] f. ≥ 3 escenarios de prueba con análisis
+- [ ] f. Documento de experimentación y análisis (los resultados ya están)
 - [ ] Título + resumen ≤ 250 palabras + roles
 - [ ] Empaquetar y responder el correo antes del lun 7 dic, 8:00 pm
 

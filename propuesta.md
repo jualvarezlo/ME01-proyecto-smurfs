@@ -1,6 +1,8 @@
-# Propuesta de trabajo (borrador interno, 30 nov)
+# Propuesta de trabajo (actualizada 2 dic)
 
-> Nota de trabajo del grupo, no es un entregable. Sirve para acordar el alcance antes de diseñar.
+> Nota de trabajo del grupo, no es un entregable. Fija el alcance y resume lo que ya está construido, para
+> que los documentos (literales a, b, c, e, f) partan de lo mismo. Detalle técnico en
+> [`codigo/ARQUITECTURA.md`](codigo/ARQUITECTURA.md); cómo correr todo en [`codigo/README.md`](codigo/README.md).
 
 ## Idea
 
@@ -9,9 +11,9 @@ League of Legends, planteado como un **modelo probabilístico de universo abiert
 inferencia escrita desde cero.
 
 Un *smurf* es una persona con mucha habilidad que juega desde una cuenta nueva. El sistema ve **cuentas**,
-pero la habilidad es de las **personas**, y no sabe cuántas personas hay detrás de las cuentas. Eso es
-exactamente la incertidumbre de número e identidad de §18.2. El ejemplo de calificación de jugadores de
-§18.1.2 (TrueSkill) queda como base y no como el proyecto entero.
+pero la habilidad es de las **personas**, y no sabe cuántas personas hay detrás de las cuentas. Es la
+incertidumbre de número e identidad de §18.2. El ejemplo de calificación de jugadores de §18.1.2 (TrueSkill)
+es la base y no el proyecto entero.
 
 ## Por qué se puede sustentar
 
@@ -22,93 +24,131 @@ exactamente la incertidumbre de número e identidad de §18.2. El ejemplo de cal
   a un smurf.
 - VALORANT, también de Riot, tiene una detección automática de smurfs que busca llevar esas cuentas a su
   MMR correcto lo antes posible.
+- Algoritmos de inferencia que usa el código: MH ligero sobre trazas (Wingate, Stuhlmüller y Goodman,
+  AISTATS 2011) y el algoritmo 8 de Neal (2000) para la opción «persona nueva».
 
 Hay que leer y citar las fuentes primarias en el marco teórico. Las notas de prensa no bastan.
 
 ## Cómo encaja en el capítulo 18
 
-| Sección | Qué aporta al proyecto |
-|---|---|
-| 18.1 RPM | Habilidad(persona), Desempeño(cuenta, partida), victoria del equipo por suma de desempeños |
-| 18.2 Universo abierto | Número de personas desconocido; Dueño(cuenta) incierto; consulta «¿esta cuenta es un smurf?» |
-| 18.3 Seguir un mundo complejo | Asociación de datos: qué cuentas son de la misma persona a lo largo del tiempo |
-| 18.4 Programas como modelos | El modelo se escribe como programa generativo (`sample` / `observe`) y la inferencia es MCMC sobre trazas |
+| Sección | Qué aporta | Dónde está en el código |
+|---|---|---|
+| 18.1 RPM | Habilidad(persona), Desempeño(cuenta, partida), victoria por suma de desempeños; calificación TrueSkill | `modelo.py`, `bayes.py` |
+| 18.2 Universo abierto | Número de personas desconocido, Dueño(cuenta) incierto, «¿esta cuenta es un smurf?» | `modelo.py`, `identidad.py` |
+| 18.3 Seguir un mundo complejo | Asociación de datos: qué cuentas son de la misma persona; bloqueo tipo canopy y restricción de no coincidencia | `identidad.py` |
+| 18.4 Programas como modelos | El modelo como programa generativo (`sample` / `observe`) e inferencia MCMC sobre trazas | `ppl.py`, `modelo.py`, `mundo.py` |
 
-## Modelo (primer boceto)
+## Modelo (como quedó implementado)
 
 ```
-#Persona ~ desconocido                       # universo abierto
-Habilidad(p) ~ N(μ, σ²)
-Dueño(c) ∈ Personas                          # incertidumbre de identidad
+para cada cuenta c:
+    Secundaria(c) ~ Bernoulli(0,30) si nivel(c) < 60; si no, es principal
+    principal:  Habilidad(persona nueva) ~ N(μ, σ²)
+    secundaria: Dueño(c) ~ Uniforme(personas)
 Desempeño(c, g) ~ N(Habilidad(Dueño(c)), β²)
-DesempeñoEquipo(t, g) = Σ Desempeño(c, g), c ∈ t
-Gana(t, g) = DesempeñoEquipo(t, g) > DesempeñoEquipo(t', g)
-Estadísticas(c, g) ~ f(Desempeño(c, g))      # KDA, oro/min: más evidencia por partida (idea de TrueSkill 2)
+Gana A ⇔ Σ_A Desempeño > Σ_B Desempeño
+Campeones(persona) ~ Dirichlet(α), compartidos por todas sus cuentas
+Duelo de línea: índice de diferencias de estadísticas contra el rival ~ N(A₀ + B Δs/β + C·ganó, S²)
+Restricción: una persona no juega dos cuentas en la misma partida
 ```
 
-Consultas:
+Consultas: P(Secundaria(c)), P(Dueño(c₁) = Dueño(c₂)), E[Habilidad(Dueño(c))], y para emparejar,
+P(gana A) según la creencia actual.
 
-- P(Habilidad(Dueño(c)) muy por encima del nivel de las partidas de c): probabilidad de smurf.
-- P(Dueño(c₁) = Dueño(c₂)): vinculación de cuentas.
-- Emparejamiento: armar 2 equipos de 5 que dejen P(gana A) lo más cerca posible de 0,5 según la posterior.
+## Sistemas comparados
 
-## Sistema y experimentos
+| Sistema | Qué usa | Capítulo |
+|---|---|---|
+| `elo`, `elo-k64` | Elo por equipos (línea base), con y sin K provisional | — |
+| `bayes` | Creencia gaussiana por cuenta, ADF tras cada partida | §18.1.2 |
+| `bayes+est` | Además, cada duelo de línea como observación (Kalman) | §18.1 + idea de TrueSkill 2 |
+| `bayes+id`, `bayes+est+id` | Además, MCMC de identidad cada 2 días: las secundarias heredan la creencia de su dueño | §18.2, §18.3 |
 
-El mismo programa generativo sirve de **simulador**: crea la población, mete smurfs, juega las partidas que
-arma el emparejador, y el motor de inferencia actualiza las creencias. Comparar tres sistemas:
+## Escenarios (todos corridos, 5 semillas)
 
-1. Elo clásico (línea base)
-2. Calificación bayesiana (§18.1)
-3. Calificación bayesiana + detección de smurfs (§18.2)
+| # | Escenario | Pregunta |
+|---|---|---|
+| 1 | Escalera sin smurfs | ¿Qué tan bien se recupera la habilidad y qué tan parejas salen las partidas? |
+| 2 | Escalera con smurfs (6 % de las personas, día 15) | ¿Cuántas partidas tarda cada sistema en ubicar a un smurf y cuántas desbalanceadas causa? |
+| 3 | Identidad con disfraz (prob. 0; 0,5; 0,9 de jugar campeones al azar) | ¿El MCMC encuentra las secundarias y su dueño? |
+| 4 | Estadísticas débiles (`peso_habilidad` = 0,15) | ¿Qué queda de 2 y 3 cuando las estadísticas dicen tan poco como las reales? |
+| R | Datos reales de NA (cima de la escalera) | ¿Qué cuentas de nivel bajo parecen secundarias? Con control placebo, porque no hay verdad de terreno |
 
-Escenarios (se piden mínimo 3):
+Escenario 4 y R salieron de la calibración con datos reales; no estaban en el plan del 30 nov. Los
+grupos que entran juntos (*premades*) y las cuentas compartidas (*boosting*) quedan fuera.
 
-1. **Escalera sin smurfs.** ¿La posterior recupera la habilidad real? Calidad de partidas frente a Elo.
-2. **Inyección de smurfs.** Un porcentaje de jugadores fuertes abre cuentas nuevas: partidas hasta
-   ubicarlos, partidas desbalanceadas que causan y efecto sobre los demás.
-3. **Vinculación de cuentas.** Personas con varias cuentas. ¿El modelo infiere quién es dueño de qué?
-4. (Si hay tiempo) Grupos que entran juntos (*premades*) o cuentas compartidas (*boosting*).
+## Hallazgos hasta ahora
 
-Métricas: error de habilidad, partidas hasta ubicar a un smurf, tasa de partidas desbalanceadas, precisión
-y exhaustividad de la detección.
+Números completos en [`codigo/resultados/resumen.md`](codigo/resultados/resumen.md) y
+[`codigo/resultados/identidad-na1-apex.md`](codigo/resultados/identidad-na1-apex.md).
 
-## Lo que se reutiliza de `~/personal-projects/lol-coach` (revisado 30 nov)
+1. **Bayes contra Elo** (escenarios 1 y 2):
+   - Spearman 0,90 contra 0,87.
+   - Elo tarda 7,5 partidas en ubicar a un smurf y causa 240 partidas desbalanceadas; bayes tarda 4,5 y
+     causa 155.
+2. **Las estadísticas de línea, si son informativas, son lo que más ayuda**: `bayes+est` sube Spearman a
+   0,98, deja 20 % de desbalanceadas contra 46–51 %, y ubica en 2,8 partidas.
+3. **En los datos reales las estadísticas dicen de 4 a 6 veces menos** de la habilidad que en el
+   simulador. Hay dos descargas, LAN y NA, calibradas contra el rango público:
+   - B/S de 0,04–0,11 contra 0,34 en el simulador;
+   - lo que dicen de ganar (C/S) sí coincide.
+4. **Con estadísticas realistas, la ventaja de `bayes+est` desaparece** (escenario 4): ubica en 5,0
+   partidas, igual que `bayes`. La identidad sigue ayudando: `bayes+est+id` ubica en 4,1 partidas y deja
+   4,4 smurfs sin ubicar, contra 8,2.
+5. **La identidad depende de los campeones** (escenario 3):
+   - Sin disfraz, AUC 0,98, precisión 0,99, exhaustividad 0,82 y dueño correcto en 98 % de los aciertos.
+   - Con disfraz, la exhaustividad cae a 0,11–0,31.
+   - Con disfraz 0,9, las cuentas que todavía marca quedan con el dueño equivocado.
+6. **En datos reales, la identidad no supera al placebo.**
+   - Se marcan 9 de 44 cuentas de nivel bajo de la cima de NA, contra 5 de 44 principales marcadas
+     como placebo, y un placebo llega a P = 0,99.
+   - En la cima muchos jugadores comparten los mismos pocos campeones, así que el simulador también es
+     optimista en esto: en él, cada persona tiene un grupo de campeones propio.
 
-lol-coach es un proyecto personal (Node.js, cero dependencias) que ya descarga partidas reales con la API
-de Riot, las guarda en SQLite y evalúa el desempeño por partida. Se trae el **conocimiento** y se porta el
-código necesario; no se importa el repositorio, porque el proyecto admite **un solo lenguaje** y el zip del
-literal d debe ser autocontenido.
+Limitaciones para el análisis:
 
-| De lol-coach | Para qué sirve aquí |
+- El rango público es una medida ruidosa de la habilidad, así que los B/S reales son cota inferior.
+- Los datos reales son 916 partidas en total, no una muestra representativa.
+- El simulador no modela *premades*, cambios de meta ni el MMR oculto real.
+
+## Lo que se reutilizó de `~/personal-projects/lol-coach`
+
+Se trajo el conocimiento y se portó el código necesario a Python; no se importa el repositorio, porque el
+proyecto admite **un solo lenguaje** y el zip del literal d debe ser autocontenido.
+
+| De lol-coach | Quedó en |
 |---|---|
-| `scripts/lib/riot.mjs`: Account-V1 (Riot ID → puuid), Match-V5 (ids por puuid, partida, timeline), ruteo `americas`/`la1`, limitador 12 req/s y 90 req/2 min con registro en disco | Ingesta de datos reales para un escenario de validación |
-| Esquema SQLite (`matches`, `participants`, `frames`, `events`, `death_damage`) | Fuente de la evidencia del modelo: 10 jugadores por partida, resultado, estadísticas |
-| Campos de Match-V5 por participante: `summonerLevel`, `kills/deaths/assists`, `goldEarned`, `totalMinionsKilled`, `visionScore`, `teamPosition`, `challenges` | `summonerLevel` bajo + desempeño alto es la señal clásica de smurf; las estadísticas son la evidencia individual al estilo TrueSkill 2 |
-| `LEAKS.md` y «Metrics that were built and found nothing» en `TOOLS.md` | Qué estadísticas sí discriminan. Varias están **confundidas con ganar** (oro enterrado = muertes disfrazadas; el oro ocioso sube en las victorias), así que la observación debe depender del desempeño y del rol, no del resultado. La participación en asesinatos no discrimina |
-| Rol de soporte (`UTILITY`): sus números propios casi no dicen nada; se mide por pareja | Las estadísticas se normalizan **por rol** en el modelo de observación |
-| `RULES.md`: compuerta de 10 partidas | En el enfoque bayesiano la compuerta se vuelve la varianza de la posterior. Buen contraste para el marco teórico |
-| Límites de la API: no expone el MMR, ni la party/lobby, y la maestría es solo la actual | El MMR oculto es justo lo que se infiere. Los grupos que entran juntos quedan solo en simulación; en clasificatoria solo/dúo el máximo es 2 |
-
-### Escenario adicional: datos reales
-
-Descargar las partidas clasificatorias recientes alrededor de un jugador (sus partidas y las de las cuentas
-con que se cruzó), correr la inferencia y listar las cuentas con mayor probabilidad posterior de ser smurf.
-No hay verdad de terreno: como chequeo débil, comparar contra el rango público actual (League-V4) y el nivel
-de la cuenta. La parte simulada aporta la verdad de terreno y la parte real aporta credibilidad.
-
-Cuidado con los datos reales:
-
-- La clave de la API va en `.env`, fuera de git. **Nunca** se copia la clave de lol-coach a este repositorio.
-- Las partidas traen Riot IDs y puuids de terceros: se anonimizan (hash) antes de cualquier entregable y las
-  partidas crudas no entran a git.
-- La clave de desarrollo vence cada 24 h y permite 100 solicitudes cada 2 min. Unas 300 partidas
-  (sin timeline) toman unos 7 minutos.
+| `scripts/lib/riot.mjs` (Account-V1, Match-V5, limitador 12 req/s y 90 req/2 min con registro en disco) | `smurfs/riot.py`, más League-V4 y la escalera apex |
+| Esquema SQLite de partidas y participantes | `smurfs/datos.py`, recortado y anonimizado |
+| «Casi todas las estadísticas se mueven con ganar»; el único punto de comparación honesto es el rival de línea; el soporte se mide distinto | `smurfs/estadisticas.py`: duelos contra el rival del mismo rol, calibrados por rol |
+| La compuerta de 10 partidas de `RULES.md` | En el enfoque bayesiano la compuerta es la varianza de la posterior (contraste para el marco teórico) |
+| La API no expone el MMR, la party ni el historial de maestría | El MMR es justo lo que se infiere; los *premades* quedan fuera |
 
 ## Restricciones técnicas
 
-- Python con biblioteca estándar (`random`, `math`, `statistics`, `json`, `csv`). `math.erf` da la CDF normal.
-- Ni `trueskill`, ni PyMC, ni Pyro, etc.: el motor de inferencia (MCMC sobre trazas) se escribe desde cero.
-- Gráficas: pedir permiso para matplotlib (solo para graficar) o exportar CSV y graficar aparte.
-- Datos sintéticos generados por el propio modelo. La API de Riot exige clave y términos de uso, así que
-  queda fuera salvo que el grupo quiera validar distribuciones con datos públicos.
-- La aplicación habla de un MOBA 5 contra 5 genérico; LoL aparece solo como caso motivador en los documentos.
+- Python ≥ 3.9 con biblioteca estándar, sin librería de estructuras de datos. Nada de `trueskill`, PyMC,
+  Pyro, NumPy: el motor de inferencia, la eliminación gaussiana y las demás piezas numéricas están
+  escritos desde cero.
+- **Datos reales**:
+  - La clave de la API va en `codigo/.env`, fuera de git, y nunca se copia la de lol-coach.
+  - Las cuentas se guardan como hash salado.
+  - Los JSON crudos, que traen Riot IDs, no salen de `codigo/datos/`.
+  - Los reportes solo muestran hashes.
+- **Gráficas**: el código exporta CSV (`codigo/resultados/`). Para graficar con matplotlib u otra
+  herramienta hay que pedir permiso al profesor, o graficar los CSV aparte.
+- **Nombres**: los documentos hablan de un MOBA 5 contra 5 genérico; LoL es el caso motivador y la fuente
+  de los datos reales.
+
+## Qué falta
+
+Los documentos los escribe el grupo:
+
+- a. Marco teórico
+- b. Problema
+- c. Diseño
+- e. Manuales
+- f. Experimentación
+- Título, resumen de ≤ 250 palabras y roles
+
+El código y los resultados ya están. Quedan pendientes el zip del literal d con su tabla de versiones y el
+correo, antes del **lunes 7 de diciembre, 8:00 pm**.
