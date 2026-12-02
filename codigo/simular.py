@@ -4,6 +4,7 @@
     python3 simular.py                              # 1000 personas, 40 días, Elo
     python3 simular.py --sistema elo-k64            # Elo con partidas provisionales
     python3 simular.py --personas 300 --dias 20 --semilla 3 --salida datos/prueba.db
+    python3 simular.py --sistema bayes+est --peso-habilidad 0.15  # estadísticas tan débiles como las reales
 """
 
 from __future__ import annotations
@@ -28,12 +29,13 @@ from smurfs.simulador import simular
 def calibracion_sim(config: Config) -> Calibracion:
     """Calibra el modelo de duelos en un mundo APARTE (otra semilla, sin smurfs), para no
     ajustar y evaluar con los mismos datos. Se guarda en datos/ y se reutiliza."""
-    ruta = Path("datos") / f"calibracion-sim-s{config.semilla}.json"
+    sufijo = "" if config.peso_habilidad == 1.0 else f"-p{config.peso_habilidad:g}"
+    ruta = Path("datos") / f"calibracion-sim-s{config.semilla}{sufijo}.json"
     if ruta.exists():
         return Calibracion.cargar(ruta)
     print("Calibrando el modelo de duelos en un mundo aparte…")
     otro = replace(config, semilla=config.semilla + 1000, frac_smurfs=0.0)
-    bd = simular(otro, Bayesiano(beta=config.beta), Path("datos") / f"calibracion-sim-s{config.semilla}.db",
+    bd = simular(otro, Bayesiano(beta=config.beta), Path("datos") / f"calibracion-sim-s{config.semilla}{sufijo}.db",
                  progreso=False)
     cal = calibrar_bd(bd, beta=config.beta)
     cal.guardar(ruta)
@@ -59,11 +61,13 @@ def main() -> int:
     p.add_argument("--dia-smurfs", type=int, default=Config.dia_smurfs)
     p.add_argument("--frac-smurfs", type=float, default=Config.frac_smurfs)
     p.add_argument("--semilla", type=int, default=Config.semilla)
+    p.add_argument("--peso-habilidad", type=float, default=Config.peso_habilidad,
+                   help="peso de la habilidad en las estadísticas (1; 0.15 imita los datos reales)")
     p.add_argument("--salida", type=Path, help="base SQLite de salida (por defecto datos/sim-<sistema>-s<semilla>.db)")
     a = p.parse_args()
 
     config = Config(semilla=a.semilla, personas=a.personas, dias=a.dias,
-                    dia_smurfs=a.dia_smurfs, frac_smurfs=a.frac_smurfs)
+                    dia_smurfs=a.dia_smurfs, frac_smurfs=a.frac_smurfs, peso_habilidad=a.peso_habilidad)
     salida = a.salida or Path("datos") / f"sim-{a.sistema}-s{a.semilla}.db"
     t0 = time.time()
     print(f"Simulando {config.personas} personas, {config.dias} días, sistema {a.sistema}…")

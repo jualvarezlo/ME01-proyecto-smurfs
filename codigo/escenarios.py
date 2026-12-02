@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Corre los escenarios de prueba con varias semillas y resume media ± desviación.
 
-    python3 escenarios.py                     # escenarios 1, 2 y 3 con semillas 1–5 (~12 min)
+    python3 escenarios.py                     # escenarios 1 a 4 con semillas 1–5
     python3 escenarios.py --escenarios 1 --semillas 1 2
 
 1. Escalera sin smurfs. ¿Qué tan bien recupera cada sistema la habilidad real, y qué
@@ -10,9 +10,14 @@
    en ubicarlos y cuántas partidas desbalanceadas causan mientras tanto?
 3. Identidad. Sobre una escalera con smurfs, el MCMC de identidad fuera de línea, con
    smurfs que se disfrazan cada vez más (eligen campeones al azar con prob. 0; 0,5; 0,9).
+4. Estadísticas débiles. Los escenarios 2 y 3 (sin disfraz) en un mundo cuyas
+   estadísticas dicen tan poco de la habilidad como las reales (peso_habilidad = 0,15,
+   calibrado contra partidas de LAN y NA). ¿Cuánto de la ventaja de bayes+est sobrevive,
+   y cuánto aporta entonces la identidad?
 
 Resultados en resultados/escenario-N.csv (una fila por semilla y sistema) y
-resultados/resumen.md.
+resultados/resumen.md. El escenario 4 escribe escenario-4.csv (calificación) y
+escenario-4-identidad.csv.
 """
 
 from __future__ import annotations
@@ -55,31 +60,34 @@ def escenario_1(semillas):
     return filas
 
 
-def escenario_2(semillas):
+PESO_REAL = 0.15  # peso_habilidad que reproduce b/s y c/s de LAN y NA (ver mundo.Config)
+
+
+def escenario_2(semillas, peso=1.0, prefijo="e2"):
     filas = []
     for s in semillas:
-        config = Config(semilla=s)
+        config = Config(semilla=s, peso_habilidad=peso)
         for nombre in ("elo", "elo-k64", "bayes", "bayes+id", "bayes+est", "bayes+est+id"):
             t = time.time()
-            ruta = simular(config, SISTEMAS[nombre](config), DATOS / f"e2-{nombre}-s{s}.db", progreso=False)
+            ruta = simular(config, SISTEMAS[nombre](config), DATOS / f"{prefijo}-{nombre}-s{s}.db", progreso=False)
             m = _plano(resumen(ruta))
             filas.append({"semilla": s, "sistema": nombre, "segundos": round(time.time() - t, 1),
                           **{k: m[k] for k in ("partidas_hasta_ubicar_media", "partidas_hasta_ubicar_mediana",
                                                "nunca_ubicadas", "desbalanceadas_antes_de_ubicar",
                                                "frac_desbalanceadas_con_smurf", "frac_desbalanceadas",
                                                "spearman_principales", "brier_sistema")}})
-            print(f"  e2 s{s} {nombre}: hasta ubicar {m['partidas_hasta_ubicar_media']:.2f}")
+            print(f"  {prefijo} s{s} {nombre}: hasta ubicar {m['partidas_hasta_ubicar_media']:.2f}")
     return filas
 
 
-def escenario_3(semillas, disfraces=(0.0, 0.5, 0.9)):
+def escenario_3(semillas, disfraces=(0.0, 0.5, 0.9), peso=1.0, prefijo="e3"):
     filas = []
     for s in semillas:
         for disfraz in disfraces:
-            config = Config(semilla=s, prob_disfraz_smurf=disfraz)
+            config = Config(semilla=s, prob_disfraz_smurf=disfraz, peso_habilidad=peso)
             cal = calibracion_sim(config)
             ruta = simular(config, Bayesiano(config.mu, config.sigma, config.beta, calibracion=cal),
-                           DATOS / f"e3-d{disfraz}-s{s}.db", progreso=False)
+                           DATOS / f"{prefijo}-d{disfraz}-s{s}.db", progreso=False)
             t = time.time()
             datos = datos_de_bd(ruta, cal)
             linea = Bayesiano(calibracion=cal)
@@ -89,7 +97,7 @@ def escenario_3(semillas, disfraces=(0.0, 0.5, 0.9)):
                                      ).correr(quemado=30, muestras=60)
             ev = evaluar_identidad(ruta, r)
             filas.append({"semilla": s, "disfraz": disfraz, "segundos": round(time.time() - t, 1), **ev})
-            print(f"  e3 s{s} disfraz {disfraz}: AUC {ev['auc_secundaria']:.3f}, "
+            print(f"  {prefijo} s{s} disfraz {disfraz}: AUC {ev['auc_secundaria']:.3f}, "
                   f"exhaustividad {ev['exhaustividad']:.2f}")
     return filas
 
@@ -123,7 +131,7 @@ def tabla(filas: list[dict], clave: str, columnas: list[str]) -> str:
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--escenarios", nargs="+", type=int, default=[1, 2, 3])
+    p.add_argument("--escenarios", nargs="+", type=int, default=[1, 2, 3, 4])
     p.add_argument("--semillas", nargs="+", type=int, default=[1, 2, 3, 4, 5])
     a = p.parse_args()
     DATOS.mkdir(parents=True, exist_ok=True)
@@ -149,6 +157,18 @@ def main() -> int:
         partes.append("## 3. Identidad\n\n" + tabla(
             f3, "disfraz", ["auc_secundaria", "precision", "exhaustividad",
                             "dueno_correcto_entre_aciertos", "segundos"]))
+    if 4 in a.escenarios:
+        print(f"Escenario 4: estadísticas débiles (peso_habilidad = {PESO_REAL})")
+        f4 = escenario_2(a.semillas, peso=PESO_REAL, prefijo="e4")
+        guardar_csv("escenario-4.csv", f4)
+        f4i = escenario_3(a.semillas, disfraces=(0.0,), peso=PESO_REAL, prefijo="e4")
+        guardar_csv("escenario-4-identidad.csv", f4i)
+        partes.append(f"## 4. Estadísticas débiles (peso_habilidad = {PESO_REAL})\n\n" + tabla(
+            f4, "sistema", ["partidas_hasta_ubicar_media", "nunca_ubicadas", "desbalanceadas_antes_de_ubicar",
+                            "frac_desbalanceadas_con_smurf", "spearman_principales", "segundos"])
+            + "\n\nIdentidad fuera de línea, sin disfraz:\n\n" + tabla(
+            f4i, "disfraz", ["auc_secundaria", "precision", "exhaustividad",
+                             "dueno_correcto_entre_aciertos", "segundos"]))
     (RESULTADOS / "resumen.md").write_text("\n\n".join(partes) + "\n", encoding="utf-8")
     print(f"\nResumen en {RESULTADOS / 'resumen.md'}")
     return 0
