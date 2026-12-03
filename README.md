@@ -53,7 +53,8 @@ proyecto/
 - [x] Código: motor probabilístico, simulador, Elo, calificación bayesiana, identidad, descarga de datos reales; 54 pruebas
 - [x] Escenarios corridos con 5 semillas: 1 a 4 en simulación, más identidad sobre datos reales de NA ([`codigo/resultados/`](codigo/resultados/))
 - [x] Documentación técnica del código ([`codigo/ARQUITECTURA.md`](codigo/ARQUITECTURA.md))
-- [ ] Pedir permiso para cualquier herramienta extra (graficar, etc.), si hace falta
+- [x] Permiso para matplotlib, solo para graficar (autorizado el 2 dic)
+- [x] Figuras del literal f: [`codigo/resultados/figuras/`](codigo/resultados/figuras/) (PNG y PDF)
 
 Documentos, los escribe el grupo:
 

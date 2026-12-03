@@ -4,8 +4,7 @@
     python3 exportar_figuras.py               # todas, unos 3 min (necesita haber corrido escenarios.py)
     python3 exportar_figuras.py --figuras 2 6
 
-Solo calcula y escribe tablas, con la biblioteca estándar: graficar queda para otro script
-(o para una hoja de cálculo). Lee las bases de datos/escenarios/ que deja `escenarios.py`;
+Solo calcula y escribe tablas, con la biblioteca estándar; las dibuja `graficar.py` (matplotlib). Lee las bases de datos/escenarios/ que deja `escenarios.py`;
 la figura 3 necesita además las bases reales (datos/partidas.db, datos/na1-apex.db) y la
 figura 5 la escribe `identidad_real.py`. Salida en resultados/figuras/, descrita en el
 README de esa carpeta.

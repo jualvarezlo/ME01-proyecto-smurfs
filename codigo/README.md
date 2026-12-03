@@ -1,7 +1,8 @@
 # Código
 
 Python ≥ 3.9 con **solo la biblioteca estándar**, sin librería de estructuras de datos. Los algoritmos del
-capítulo 18 se implementan desde cero. Cómo está hecho por dentro (módulos, modelo, algoritmos, esquema de
+capítulo 18 se implementan desde cero. La única excepción es matplotlib, autorizado solo para graficar y
+usado solo en `graficar.py` (ver [Figuras](#figuras)). Cómo está hecho por dentro (módulos, modelo, algoritmos, esquema de
 datos, decisiones): [`ARQUITECTURA.md`](ARQUITECTURA.md).
 
 ## Cómo correrlo
@@ -33,6 +34,7 @@ codigo/
 ├── descargar.py        CLI: partidas reales de la API de Riot → datos/*.db
 ├── identidad_real.py   CLI: identidad sobre partidas reales, con control placebo → resultados/
 ├── exportar_figuras.py CLI: datos de cada figura del literal f → resultados/figuras/*.csv
+├── graficar.py         CLI: dibuja esos CSV con matplotlib → resultados/figuras/*.png y *.pdf
 ├── ARQUITECTURA.md     documentación técnica
 ├── smurfs/
 │   ├── ppl.py          lenguaje probabilístico: sample/observe, trazas, ponderación, MH (§18.4)
@@ -128,18 +130,24 @@ Lectura rápida (el análisis va en el literal f):
   En los datos reales de NA esa misma evidencia no distingue a las candidatas de un control placebo (ver
   abajo).
 
-## Datos para las figuras
+## Figuras
 
 ```bash
-python3 exportar_figuras.py     # después de escenarios.py; unos 3 min
+python3 exportar_figuras.py                    # después de escenarios.py; unos 3 min, solo biblioteca estándar
+uv run --group graficas graficar.py            # dibuja las 8 figuras (PNG y PDF)
+python3 -m pip install matplotlib && python3 graficar.py   # lo mismo, sin uv
 ```
 
 Escribe en [`resultados/figuras/`](resultados/figuras/) un CSV por figura del documento de
 experimentación, con biblioteca estándar: ubicación de smurfs partida a partida, sistemas en los escenarios
 2 y 4, simulador contra datos reales, curvas ROC de la identidad, real contra placebo, convergencia del
 motor a la respuesta exacta, la trayectoria de una cuenta smurf y la distribución de P(gana A). El
-[README de esa carpeta](resultados/figuras/README.md) dice qué gráfica sale de cada archivo. Graficar
-queda para otro script (matplotlib, si el profesor lo autoriza) o para una hoja de cálculo.
+[README de esa carpeta](resultados/figuras/README.md) dice qué muestra cada figura y qué columnas usa.
+
+`graficar.py` dibuja esos CSV con **matplotlib**, autorizado por el profesor el 2 de diciembre de 2026 solo
+para graficar. Es el único archivo que lo importa: no calcula nada, y el resto del proyecto sigue corriendo
+sin instalarlo. En uv, matplotlib es un grupo opcional (`graficas` en `pyproject.toml`), así que
+`uv run simular.py` no lo instala.
 
 ## El motor probabilístico
 
@@ -222,8 +230,8 @@ hay verdad de terreno, corre un **control placebo**: cuentas de nivel ≥ 100 (c
 emparejadas por número de partidas y marcadas como nivel 1.
 
 Resultado: 9 de 44 candidatas reales tienen P ≥ 0,5, contra 3 a 7 de 44 placebos (media 5), y algún
-placebo llega a 0,99. **Con 596 partidas, las marcas sobre datos reales no se distinguen de falsas
-alarmas.** En la cima de NA muchos jugadores juegan los mismos pocos campeones, así que el grupo de
+placebo llega a 0,99. **Con 596 partidas, las marcas sobre datos reales quedan apenas por encima de las
+falsas alarmas, y ninguna cuenta concreta se separa de ellas.** En la cima de NA muchos jugadores juegan los mismos pocos campeones, así que el grupo de
 campeones, que es la evidencia más fuerte en la simulación, deja de identificar a la persona.
 
 ## Pruebas

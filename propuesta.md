@@ -99,9 +99,10 @@ Números completos en [`codigo/resultados/resumen.md`](codigo/resultados/resumen
    - Sin disfraz, AUC 0,98, precisión 0,99, exhaustividad 0,82 y dueño correcto en 98 % de los aciertos.
    - Con disfraz, la exhaustividad cae a 0,11–0,31.
    - Con disfraz 0,9, las cuentas que todavía marca quedan con el dueño equivocado.
-6. **En datos reales, la identidad no supera al placebo.**
-   - Se marcan 9 de 44 cuentas de nivel bajo de la cima de NA, contra 5 de 44 principales marcadas
-     como placebo, y un placebo llega a P = 0,99.
+6. **En datos reales, la identidad apenas supera al placebo.**
+   - Se marcan 9 de 44 cuentas de nivel bajo de la cima de NA (20 %), contra 3 a 7 de 44 principales
+     marcadas como placebo (7–16 %), y un placebo llega a P = 0,99: ninguna cuenta concreta se puede
+     señalar con confianza.
    - En la cima muchos jugadores comparten los mismos pocos campeones, así que el simulador también es
      optimista en esto: en él, cada persona tiene un grupo de campeones propio.
 
@@ -134,8 +135,9 @@ proyecto admite **un solo lenguaje** y el zip del literal d debe ser autoconteni
   - Las cuentas se guardan como hash salado.
   - Los JSON crudos, que traen Riot IDs, no salen de `codigo/datos/`.
   - Los reportes solo muestran hashes.
-- **Gráficas**: el código exporta CSV (`codigo/resultados/`). Para graficar con matplotlib u otra
-  herramienta hay que pedir permiso al profesor, o graficar los CSV aparte.
+- **Gráficas**: matplotlib, autorizado por el profesor el 2 de diciembre de 2026 solo para graficar. Lo
+  importa únicamente `codigo/graficar.py`, que dibuja los CSV de `codigo/resultados/figuras/`; los números
+  los calcula la aplicación con la biblioteca estándar.
 - **Nombres**: los documentos hablan de un MOBA 5 contra 5 genérico; LoL es el caso motivador y la fuente
   de los datos reales.
 

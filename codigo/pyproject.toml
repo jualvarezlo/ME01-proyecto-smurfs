@@ -1,5 +1,6 @@
-# Solo fija la versión de Python para quien use uv. El proyecto no tiene dependencias:
-# corre con la biblioteca estándar de cualquier Python ≥ 3.9 (`python3 simular.py`).
+# Fija la versión de Python para quien use uv. La aplicación no tiene dependencias: corre con la
+# biblioteca estándar de cualquier Python ≥ 3.9 (`python3 simular.py`). matplotlib, autorizado solo para
+# graficar, va en el grupo opcional `graficas`: uv run --group graficas graficar.py
 [project]
 name = "smurfs"
 version = "0.1.0"
@@ -9,3 +10,8 @@ dependencies = []
 
 [tool.uv]
 package = false   # no se instala como paquete: uv solo crea el entorno y corre los scripts
+
+[dependency-groups]
+graficas = [
+    "matplotlib>=3.9.4",
+]

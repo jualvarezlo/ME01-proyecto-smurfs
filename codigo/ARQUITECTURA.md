@@ -56,7 +56,8 @@ código corre sobre partidas simuladas (con verdad de terreno) y reales (sin ell
 
 Scripts: `simular.py` (una corrida), `escenarios.py` (escenarios 1–4 con varias semillas),
 `descargar.py` (partidas reales), `identidad_real.py` (identidad sobre partidas reales con control
-placebo), `exportar_figuras.py` (tablas para las figuras del literal f).
+placebo), `exportar_figuras.py` (tablas para las figuras del literal f) y `graficar.py` (las dibuja con
+matplotlib, el único paquete externo, autorizado solo para graficar).
 
 ## El modelo
 
