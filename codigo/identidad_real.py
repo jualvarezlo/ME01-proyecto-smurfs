@@ -71,10 +71,13 @@ def main() -> int:
         return 1
     salida = a.salida or Path("resultados") / f"identidad-{a.bd.stem}.md"
 
-    cal, info = calibrar_con_rangos(a.bd)
     bd = sqlite3.connect(a.bd)
     rango = habilidad_por_rango(bd)
     valores = list(rango.values())
+    if len(valores) < 2:
+        print(f"✖ {a.bd} no tiene rangos. Vuelva a descargar con --rangos (ver README).", file=sys.stderr)
+        return 1
+    cal, info = calibrar_con_rangos(a.bd)
     previa = replace(Previa(), mu=statistics.mean(valores), sigma=statistics.stdev(valores))
     datos = datos_de_bd(a.bd, cal)
     candidatas = [c for c in datos.cuentas if datos.nivel[c] < previa.umbral_nivel]
