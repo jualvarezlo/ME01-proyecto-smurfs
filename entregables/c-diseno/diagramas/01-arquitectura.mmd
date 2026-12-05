@@ -1,0 +1,43 @@
+%%{init: {"flowchart": {"nodeSpacing": 25, "rankSpacing": 45}}}%%
+flowchart LR
+    subgraph FUENTES["1. Fuentes de partidas"]
+        direction TB
+        SIM["Simulador<br/>mundo · emparejamiento · simulador"]
+        SIS["Sistema<br/>Elo · Bayesiano ·<br/>BayesianoConIdentidad"]
+        API[("API de Riot")]
+        DES["descargar.py<br/>riot · datos<br/>(hash salado)"]
+        SIM <-->|"estimar · prob_gana_a<br/>actualizar"| SIS
+        API --> DES
+    end
+
+    subgraph BD["2. SQLite común"]
+        direction TB
+        COM[("partidas<br/>participantes")]
+        VER[("verdad_* · calificaciones<br/>config (simulación)")]
+        RAN[("rangos<br/>(datos reales)")]
+    end
+
+    subgraph INF["3. Inferencia"]
+        direction TB
+        EST["estadisticas<br/>duelos de línea"]
+        BAY["bayes<br/>ADF + Kalman"]
+        REA["reales<br/>rango → habilidad"]
+        IDE["identidad<br/>MCMC de dueños"]
+    end
+
+    subgraph EVAL["4. Métricas y figuras"]
+        direction TB
+        MET["metricas<br/>(solo con verdad)"]
+        ESC["escenarios.py<br/>identidad_real.py"]
+        FIG["exportar_figuras.py<br/>graficar.py"]
+        MET --> ESC --> FIG
+    end
+
+    SIM --> COM
+    SIM --> VER
+    DES --> COM
+    DES --> RAN
+    COM --> EST --> BAY --> IDE
+    RAN --> REA --> IDE
+    VER --> MET
+    IDE --> ESC

@@ -1,0 +1,65 @@
+erDiagram
+    partidas ||--|{ participantes : "tiene 10"
+    partidas ||--o| verdad_partidas : "solo simulación"
+    partidas ||--o{ calificaciones : "solo simulación"
+    verdad_cuentas ||--o{ participantes : "cuenta (solo simulación)"
+    verdad_cuentas ||--o{ calificaciones : "cuenta"
+    participantes }o--o{ rangos : "cuenta (solo datos reales)"
+
+    partidas {
+        TEXT id PK "SIM_000001 o id de Match-V5"
+        INTEGER inicio_ms
+        INTEGER duracion_s
+        INTEGER cola "420 = Solo/Dúo"
+        TEXT parche
+        INTEGER remake "duracion_s < 300"
+    }
+    participantes {
+        TEXT partida PK,FK
+        TEXT cuenta PK "hash salado o c00001"
+        INTEGER equipo "100 o 200"
+        INTEGER gano
+        TEXT rol "TOP JUNGLE MIDDLE BOTTOM UTILITY"
+        TEXT campeon
+        INTEGER nivel_cuenta
+        INTEGER asesinatos
+        INTEGER muertes
+        INTEGER asistencias
+        INTEGER oro
+        INTEGER cs
+        INTEGER vision
+        INTEGER dano
+    }
+    rangos {
+        TEXT cuenta PK
+        TEXT cola PK "RANKED_SOLO_5x5 o SIN_RANGO"
+        TEXT tier
+        TEXT division
+        INTEGER lp
+        INTEGER victorias
+        INTEGER derrotas
+        TEXT consultado
+    }
+    verdad_cuentas {
+        TEXT cuenta PK
+        INTEGER persona
+        REAL habilidad
+        INTEGER secundaria
+        INTEGER creada_dia
+    }
+    verdad_partidas {
+        TEXT partida PK
+        INTEGER dia
+        REAL prob_a_real
+        REAL prob_a_sistema
+        INTEGER hay_smurf
+    }
+    calificaciones {
+        TEXT partida PK
+        TEXT cuenta PK
+        REAL antes
+    }
+    config {
+        TEXT clave PK
+        TEXT valor
+    }

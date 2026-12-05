@@ -1,0 +1,86 @@
+classDiagram
+    direction TB
+    class Distribucion {
+        <<abstract>>
+        +continua: bool
+        +muestrear(rng)* Any
+        +log_p(x)* float
+    }
+    class Normal {
+        +mu: float
+        +sigma: float
+    }
+    class Bernoulli {
+        +p: float
+    }
+    class Categorica {
+        +probs: list
+        +valores: list
+    }
+    class UniformeEntera {
+        +a: int
+        +b: int
+    }
+    class Poisson {
+        +lam: float
+    }
+    class Gamma {
+        +forma: float
+        +escala: float
+    }
+    class _Contexto {
+        +rng: Random
+        +anterior: dict
+        +forzado: tuple
+        +elecciones: dict
+        +frescas: set
+        +log_ver: float
+        +irreversible: bool
+        +sample(direccion, dist) Any
+        +observe(dist, valor) None
+        +factor(log_peso) None
+    }
+    class Traza {
+        <<dataclass>>
+        +elecciones: dict~Hashable, Eleccion~
+        +log_verosimilitud: float
+        +retorno: Any
+        +frescas: set
+        +irreversible: bool
+        +log_previa() float
+        +log_conjunta() float
+    }
+    class Eleccion {
+        <<dataclass>>
+        +valor: Any
+        +log_p: float
+        +dist: Distribucion
+    }
+    class ResultadoMH {
+        <<dataclass>>
+        +muestras: list
+        +aceptadas: int
+        +propuestas: int
+        +tasa_aceptacion() float
+    }
+    class ppl_funciones {
+        <<módulo ppl>>
+        +ejecutar(programa, rng, anterior, forzado) Traza
+        +ponderacion_por_verosimilitud(programa, n, rng, consulta) list
+        +metropolis_hastings(programa, n, rng, consulta, quemado, adelgazar, paso_continuo, inicial) ResultadoMH
+        +muestrear_poisson(rng, lam) int
+    }
+
+    Distribucion <|-- Normal
+    Distribucion <|-- Bernoulli
+    Distribucion <|-- Categorica
+    Distribucion <|-- UniformeEntera
+    Distribucion <|-- Poisson
+    Distribucion <|-- Gamma
+    Traza *-- "0..*" Eleccion
+    Eleccion --> "1" Distribucion
+    _Contexto ..> Eleccion : crea
+    _Contexto ..> Traza : lee la anterior
+    ppl_funciones ..> _Contexto : crea por ejecución
+    ppl_funciones ..> Traza : devuelve
+    ppl_funciones ..> ResultadoMH : devuelve

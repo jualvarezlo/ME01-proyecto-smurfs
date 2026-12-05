@@ -1,0 +1,40 @@
+sequenceDiagram
+    autonumber
+    participant S as simulador.simular
+    participant M as Mundo
+    participant E as Emparejador
+    participant Sis as Sistema
+    participant BD as SQLite
+
+    S->>BD: datos.conectar(salida), ESQUEMA_VERDAD, INSERT config
+    loop cada día (Config.dias = 40)
+        opt dia == Config.dia_smurfs
+            S->>M: abrir_smurfs(dia)
+        end
+        loop cada ronda (Config.rondas_por_dia = 12)
+            S->>E: ocupadas()
+            S->>M: quienes_juegan(dia, ronda, ocupadas)
+            M-->>S: [(cuenta, rol)]
+            S->>E: encolar(cuenta.id, rol) por cada entrada
+            S->>E: emparejar()
+            E->>Sis: estimar(cuenta) por cada entrada en cola
+            E->>Sis: prob_gana_a(a, b) en las 32 particiones (_repartir)
+            E-->>S: [(roles_a, roles_b)]
+            loop cada partida armada
+                S->>Sis: prob_gana_a(ids_a, ids_b)
+                S->>M: prob_real_gana_a(equipo_a, equipo_b)
+                S->>Sis: estimar(c) de los 10 jugadores
+                S->>BD: INSERT calificaciones
+                S->>M: jugar(equipo_a, equipo_b)
+                M-->>S: gana_a, duracion_s, filas
+                S->>Sis: actualizar(ids_a, ids_b, gana_a, filas, partida)
+                S->>BD: INSERT partidas, participantes, verdad_partidas
+                S->>M: Cuenta.subir_nivel() de los 10
+            end
+        end
+        opt el sistema tiene fin_de_dia (bayes+id, bayes+est+id)
+            S->>Sis: fin_de_dia(dia)
+            Note over Sis,BD: si dia ≥ desde y (dia − desde) es múltiplo de 2:<br/>datos_de_historial → MuestreadorIdentidad.correr(20, 30)<br/>→ cuentas con P(secundaria) ≥ 0,5 heredan μ y σ² del dueño
+        end
+    end
+    S->>BD: INSERT verdad_cuentas, commit

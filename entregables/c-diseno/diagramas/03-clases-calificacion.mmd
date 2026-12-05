@@ -1,0 +1,96 @@
+classDiagram
+    direction TB
+    class Sistema {
+        <<interface>>
+        +nombre: str
+        +estimar(cuenta) float
+        +prob_gana_a(equipo_a, equipo_b) float
+        +actualizar(equipo_a, equipo_b, gana_a, filas, partida) None
+    }
+    class Elo {
+        +inicial: float
+        +k: float
+        +k_provisional: float
+        +partidas_provisionales: int
+        +calificacion: dict
+        +partidas: dict
+        +estimar(cuenta) float
+        +prob_gana_a(equipo_a, equipo_b) float
+        +actualizar(...) None
+        -_promedio(equipo) float
+    }
+    class Bayesiano {
+        +mu0, var0, beta, tau2: float
+        +calibracion: Calibracion
+        +mu: dict
+        +var: dict
+        +historial: list
+        +estimar(cuenta) float
+        +varianza(cuenta) float
+        +prob_gana_a(equipo_a, equipo_b) float
+        +actualizar(...) None
+        -_observar_duelo(duelo) None
+    }
+    class BayesianoConIdentidad {
+        +base: Bayesiano
+        +previa: Previa
+        +cada, desde: int
+        +umbral: float
+        +quemado, muestras, semilla: int
+        +ultimo: Resultado
+        +transferencias: int
+        +estimar(cuenta) float
+        +prob_gana_a(a, b) float
+        +actualizar(...) None
+        +fin_de_dia(dia) None
+    }
+    class Emparejador {
+        +sistema: Sistema
+        +ventana_base: float
+        +ventana_por_ronda: float
+        +espera_maxima: int
+        +cola: list~Entrada~
+        +ocupadas() set
+        +encolar(cuenta, rol) None
+        +emparejar() list
+        -_repartir(parejas) tuple
+    }
+    class Entrada {
+        <<dataclass>>
+        +cuenta: str
+        +rol: str
+        +espera: int
+    }
+    class Calibracion {
+        +por_rol: dict~str, ParametrosRol~
+        +beta: float
+        +observacion(duelo) tuple
+        +guardar(ruta) None
+        +cargar(ruta)$ Calibracion
+    }
+    class ParametrosRol {
+        <<dataclass>>
+        +pesos: list~float~
+        +a0, b, c, s: float
+        +indice(x) float
+    }
+    class Duelo {
+        <<dataclass>>
+        +partida: str
+        +rol: str
+        +cuenta_i: str
+        +cuenta_j: str
+        +x: list~float~
+        +w: float
+    }
+
+    Sistema <|.. Elo
+    Sistema <|.. Bayesiano
+    Sistema <|.. BayesianoConIdentidad
+    BayesianoConIdentidad o-- "1" Bayesiano : base
+    Emparejador --> "1" Sistema : sistema
+    Emparejador *-- "0..*" Entrada : cola
+    Bayesiano o-- "0..1" Calibracion : calibracion
+    Calibracion *-- "0..5" ParametrosRol : por_rol
+    Calibracion ..> Duelo : observacion()
+    Bayesiano ..> Duelo : duelos_de_partida()

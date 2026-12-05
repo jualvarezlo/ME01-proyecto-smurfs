@@ -1,0 +1,37 @@
+%%{init: {"flowchart": {"wrappingWidth": 420, "nodeSpacing": 30, "rankSpacing": 35}}}%%
+flowchart TD
+    A(["barrer()"])
+    subgraph M1["Movimiento 1: habilidad de cada persona p"]
+        direction TB
+        B["Para p en cuentas_de (cada persona actual)"]
+        C["coef[gi] = Σ signos de las cuentas de p en la partida gi<br/>duelos = duelos de las cuentas de p"]
+        D["paso = máx(25, mín(250, sd0[p]))<br/>nuevo = s + N(0, paso), δ = nuevo − s"]
+        E["log a = Δ log N(μ, σ²)<br/>+ Σ_gi [log Φ(±(dif[gi] + coef·δ)/√10β) − log Φ(±dif[gi]/√10β)]<br/>+ Σ duelos Δ log N(I; A₀ + B(sᵢ − sⱼ)/β + C·w, S²)"]
+        F{"¿log a ≥ 0 o<br/>u &lt; exp(log a)?"}
+        G["habilidad[p] = nuevo<br/>dif[gi] += coef[gi] · δ"]
+    end
+    subgraph M2["Movimiento 2: dueño de cada cuenta candidata c (orden aleatorio)"]
+        direction TB
+        H0["Para c en candidatas, barajadas<br/>(cuentas de nivel &lt; 60)"]
+        H{"¿c es principal de<br/>otras cuentas?"}
+        I["Quitar c de su persona actual:<br/>principales_sin_c, secundarias_sin_c,<br/>pool del dueño sin los campeones de c"]
+        J["(a) Persona nueva: 3 habilidades auxiliares<br/>(la actual si c ya era principal, el resto ~ N(μ, σ²))<br/>peso = log(1 − π) − … − log 3 + ΔDM(∅) + ll(c, x)"]
+        K["(b) Canopy: dueños de las 20 cuentas con campeones<br/>más parecidos (coseno), sin repetir, hasta K = 10"]
+        L["Descartar q si alguna cuenta de q<br/>coincide con c en una partida"]
+        M{"¿c es secundaria y su dueño<br/>actual quedó fuera del bloque?"}
+        N["Para cada q candidata:<br/>peso = log π − … + ΔDM(pool de q) + ll(c, habilidad[q])"]
+        O["Elegir una opción con probabilidad ∝ exp(peso)<br/>(paso de Gibbs restringido)"]
+        P["Aplicar: dif, pool, cuentas_de,<br/>habilidad, n_secundarias, dueno[c]"]
+    end
+    Z(["fin del barrido"])
+
+    A --> B --> C --> D --> E --> F
+    F -- sí --> G --> B
+    F -- no --> B
+    B -- "ya se movieron todas" --> H0
+    H0 --> H
+    H -- sí --> H2["c no se mueve"] --> H0
+    H -- no --> I --> J --> K --> L --> M
+    M -- sí --> H2
+    M -- no --> N --> O --> P --> H0
+    H0 -- "ya se movieron todas" --> Z

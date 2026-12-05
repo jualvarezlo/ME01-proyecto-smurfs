@@ -1,0 +1,37 @@
+%%{init: {"flowchart": {"wrappingWidth": 420, "nodeSpacing": 30, "rankSpacing": 35}}}%%
+flowchart TD
+    A(["metropolis_hastings(programa, n, rng, consulta,<br/>quemado, adelgazar, paso_continuo, inicial)"])
+    B["actual ← inicial"]
+    C{"¿actual es None o<br/>log_conjunta = −∞?"}
+    D["actual ← ejecutar(programa, rng)<br/>(muestras de la previa)"]
+    E{"¿paso &lt; quemado + n · adelgazar?"}
+    F["direccion ← elección uniforme<br/>entre actual.elecciones<br/>sitio ← actual.elecciones[direccion]"]
+    G{"¿paso_continuo dado<br/>y sitio.dist.continua?"}
+    H["nuevo ← valor + N(0, paso_continuo)<br/>log_q_ida = log_q_vuelta = 0"]
+    I["nuevo ← sitio.dist.muestrear(rng)<br/>log_q_ida = log p(nuevo)<br/>log_q_vuelta = sitio.log_p"]
+    J["propuesta ← ejecutar(programa, rng,<br/>anterior = actual, forzado = (direccion, nuevo))<br/>propuestas += 1"]
+    J1["En _Contexto.sample, cada dirección:<br/>• forzada → usa nuevo<br/>• existía y sigue válida → reutiliza<br/>• existía pero log p = −∞ → irreversible = True y remuestrea<br/>• no existía → muestrea y la marca fresca"]
+    K{"¿propuesta.irreversible<br/>o log_conjunta = −∞?"}
+    L["log α = log p(T') − log p(T)<br/>+ log |T| − log |T'|<br/>+ log_q_vuelta + Σ log p(desechadas)<br/>− log_q_ida − Σ log p(frescas)"]
+    M{"¿log α ≥ 0 o<br/>u &lt; exp(log α)?"}
+    N["actual ← propuesta<br/>aceptadas += 1"]
+    O["rechazo: actual no cambia"]
+    P{"¿paso ≥ quemado y<br/>(paso − quemado) mód adelgazar = 0?"}
+    Q["muestras.append(consulta(actual))"]
+    R(["ResultadoMH(muestras, aceptadas, propuestas)"])
+
+    A --> B --> C
+    C -- sí --> D --> C
+    C -- no --> E
+    E -- sí --> F --> G
+    G -- sí --> H --> J
+    G -- no --> I --> J
+    J -.- J1
+    J --> K
+    K -- sí --> O
+    K -- no --> L --> M
+    M -- sí --> N --> P
+    M -- no --> O --> P
+    P -- sí --> Q --> E
+    P -- no --> E
+    E -- no --> R

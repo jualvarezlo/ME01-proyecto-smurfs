@@ -1,0 +1,37 @@
+%%{init: {"flowchart": {"wrappingWidth": 420, "nodeSpacing": 30, "rankSpacing": 40}}}%%
+flowchart TB
+    subgraph CU["para cada cuenta c"]
+        direction TB
+        NIV[/"nivel(c)<br/>observado"/]
+        PI(("π(nivel)<br/>0,30 si &lt; 60"))
+        SEC(("Secundaria(c)<br/>~ Bernoulli(π)"))
+        DUE(("Dueño(c)<br/>~ Uniforme(personas)<br/>si secundaria"))
+        NIV --> PI --> SEC --> DUE
+    end
+    subgraph PE["para cada persona p (número desconocido)"]
+        direction TB
+        NP(("#Personas =<br/>#cuentas principales"))
+        HAB(("Habilidad(p)<br/>~ N(μ, σ²)"))
+        THETA(("θ_p ~ Dirichlet(α)<br/>α = 0,05"))
+    end
+    subgraph PA["para cada partida g"]
+        direction TB
+        DES(("Desempeño(c, g)<br/>~ N(Habilidad(Dueño(c)), β²)"))
+        GANA[/"Gana A ⇔ Σ_A Desempeño &gt; Σ_B Desempeño<br/>P(gana A) = Φ((Σ_A s − Σ_B s)/(√10 β))<br/>observado"/]
+        CAMP[/"Campeón(c, g) ~ Categórica(θ_Dueño(c))<br/>observado"/]
+        DUELO[/"Duelo(i, j, g): I ~ N(A₀ + B(sᵢ − sⱼ)/β + C·w, S²)<br/>rival del mismo rol, observado"/]
+        DES --> GANA
+    end
+    RES{{"Restricción dura: una persona<br/>no juega dos cuentas en la misma partida"}}
+
+    SEC -- "principal: crea una persona" --> NP
+    NP --> HAB
+    NP --> THETA
+    DUE --> DES
+    HAB --> DES
+    THETA --> CAMP
+    DUE --> CAMP
+    HAB --> DUELO
+    DUE --> DUELO
+    GANA -- "w = ±1" --> DUELO
+    DUE -.- RES
