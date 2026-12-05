@@ -14,3 +14,7 @@ __pycache__/
 .env
 codigo/datos/
 *.db
+
+# Repos clonados solo como referencia (video del cap. 18 y taller 01)
+estoc-ch18-video/
+ME01-taller01-manets/
