@@ -10,12 +10,13 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import time
 from pathlib import Path
 
-from dataclasses import replace
+from dataclasses import fields, replace
 
 from smurfs.bayes import Bayesiano, calibrar_bd
 from smurfs.calificacion import Elo
@@ -26,10 +27,28 @@ from smurfs.mundo import Config
 from smurfs.simulador import simular
 
 
+# Parámetros que no cambian el mundo de calibración (no tiene smurfs) o que se reemplazan en él.
+_SIN_EFECTO_EN_CALIBRACION = {"semilla", "frac_smurfs", "inclinacion_smurf", "dia_smurfs",
+                              "prob_jugar_smurf", "prob_disfraz_smurf", "nivel_smurf"}
+
+
+def _sufijo_calibracion(config: Config) -> str:
+    """Sufijo del archivo de calibración: vacío con los valores por defecto, para que una
+    calibración guardada no se reutilice en un mundo con otros parámetros."""
+    base = Config()
+    sufijo = "" if config.peso_habilidad == base.peso_habilidad else f"-p{config.peso_habilidad:g}"
+    otros = [(f.name, getattr(config, f.name)) for f in fields(Config)
+             if f.name not in _SIN_EFECTO_EN_CALIBRACION | {"peso_habilidad"}
+             and getattr(config, f.name) != getattr(base, f.name)]
+    if otros:
+        sufijo += "-" + hashlib.sha1(repr(otros).encode()).hexdigest()[:8]
+    return sufijo
+
+
 def calibracion_sim(config: Config) -> Calibracion:
     """Calibra el modelo de duelos en un mundo APARTE (otra semilla, sin smurfs), para no
     ajustar y evaluar con los mismos datos. Se guarda en datos/ y se reutiliza."""
-    sufijo = "" if config.peso_habilidad == 1.0 else f"-p{config.peso_habilidad:g}"
+    sufijo = _sufijo_calibracion(config)
     ruta = Path("datos") / f"calibracion-sim-s{config.semilla}{sufijo}.json"
     if ruta.exists():
         return Calibracion.cargar(ruta)
