@@ -129,14 +129,33 @@ def tabla(filas: list[dict], clave: str, columnas: list[str]) -> str:
     return "\n".join(lineas)
 
 
+ENCABEZADO_RESUMEN = ("# Resultados de los escenarios\n\nMedia ± desviación estándar entre semillas. "
+                      "Generado por `escenarios.py`.")
+
+
+def escribir_resumen(partes: list[str], semillas: list[int]) -> None:
+    """Actualiza en resultados/resumen.md solo las secciones de los escenarios que se corrieron;
+    las de los demás escenarios se conservan."""
+    ruta = RESULTADOS / "resumen.md"
+    secciones: dict[str, str] = {}
+    if ruta.exists():
+        for bloque in ruta.read_text(encoding="utf-8").split("\n## ")[1:]:
+            secciones[bloque.split(".", 1)[0]] = "## " + bloque.strip()
+    for parte in partes:
+        titulo, cuerpo = parte.split("\n\n", 1)
+        secciones[titulo[3:].split(".", 1)[0]] = f"{titulo}\n\nSemillas: {semillas}.\n\n{cuerpo}"
+    texto = "\n\n".join([ENCABEZADO_RESUMEN] + [secciones[k] for k in sorted(secciones)])
+    RESULTADOS.mkdir(exist_ok=True)
+    ruta.write_text(texto + "\n", encoding="utf-8")
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--escenarios", nargs="+", type=int, default=[1, 2, 3, 4])
     p.add_argument("--semillas", nargs="+", type=int, default=[1, 2, 3, 4, 5])
     a = p.parse_args()
     DATOS.mkdir(parents=True, exist_ok=True)
-    partes = [f"# Resultados de los escenarios\n\nSemillas: {a.semillas}. Media ± desviación estándar "
-              f"entre semillas. Generado por `escenarios.py`.\n"]
+    partes = []
     if 1 in a.escenarios:
         print("Escenario 1: escalera sin smurfs")
         f1 = escenario_1(a.semillas)
@@ -169,7 +188,7 @@ def main() -> int:
             + "\n\nIdentidad fuera de línea, sin disfraz:\n\n" + tabla(
             f4i, "disfraz", ["auc_secundaria", "precision", "exhaustividad",
                              "dueno_correcto_entre_aciertos", "segundos"]))
-    (RESULTADOS / "resumen.md").write_text("\n\n".join(partes) + "\n", encoding="utf-8")
+    escribir_resumen(partes, a.semillas)
     print(f"\nResumen en {RESULTADOS / 'resumen.md'}")
     return 0
 
