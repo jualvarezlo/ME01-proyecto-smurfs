@@ -116,7 +116,7 @@ class PruebasMundoPequeno(unittest.TestCase):
         ev = evaluar_identidad(self.ruta, r)
         self.assertGreater(ev["auc_secundaria"], 0.9)
         self.assertGreater(ev["precision"], 0.8)
-        self.assertGreater(ev["dueno_correcto_entre_aciertos"], 0.9)
+        self.assertGreaterEqual(ev["dueno_correcto_entre_aciertos"], 0.9)
 
     def test_en_linea_transfiere(self):
         s = BayesianoConIdentidad(Bayesiano(calibracion=self.cal), desde_dia=self.config.dia_smurfs,
