@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guía Interactiva de Sustentación — ME01 Grupo 5 (Smurfs · AIMA Cap. 18)</title>
+<style>
+:root {
+  --bg: #f6f7fb;
+  --surface: #ffffff;
+  --surface-2: #f0f2f8;
+  --border: #dfe3ee;
+  --text: #181c28;
+  --text-muted: #555e73;
+  --accent: #2563eb;
+  --accent-soft: #e8f0fe;
+  --accent-2: #7c3aed;
+  --success: #0f766e;
+  --success-bg: #e6f7f5;
+  --warn: #b45309;
+  --warn-bg: #fef3c7;
+  --danger: #b91c1c;
+  --danger-bg: #fee2e2;
+  --code-bg: #161b26;
+  --code-text: #e6edf3;
+  --inline-code-bg: #f3efe4;
+  --inline-code-text: #8a641c;
+  --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14);
+  --radius: 12px;
+  --sidebar-w: 260px;
+  --topbar-h: 58px;
+}
+[data-theme="dark"] {
+  --bg: #0f131c;
+  --surface: #171c28;
+  --surface-2: #1f2636;
+  --border: #2c354b;
+  --text: #e8ecf5;
+  --text-muted: #9aa5be;
+  --accent: #60a5fa;
+  --accent-soft: #1b2b4a;
+  --accent-2: #a78bfa;
+  --success: #2dd4bf;
+  --success-bg: #103230;
+  --warn: #fbbf24;
+  --warn-bg: #36290e;
+  --danger: #f87171;
+  --danger-bg: #3b171b;
+  --code-bg: #0b0e14;
+  --code-text: #e6edf3;
+  --inline-code-bg: #2a2417;
+  --inline-code-text: #e6c67c;
+  --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.6);
+}
+[data-defense="true"] { font-size: 112%; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; }
+code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+p code, li code, td code, .inline-code {
+  background: var(--inline-code-bg); color: var(--inline-code-text);
+  padding: 1px 6px; border-radius: 5px; font-size: 0.88em;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* Topbar */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--topbar-h); z-index: 40;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px; padding: 0 18px;
+}
+.menu-btn {
+  display: none; background: transparent; border: 1px solid var(--border); color: var(--text);
+  border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 16px;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.brand-dot {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 800;
+}
+.brand-sub { color: var(--text-muted); font-weight: 500; font-size: 12px; }
+.search-trigger {
+  flex: 1; max-width: 440px; margin-left: auto;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted);
+  padding: 7px 12px; border-radius: 9px; cursor: pointer; font-size: 13px; transition: border-color .15s;
+}
+.search-trigger:hover { border-color: var(--accent); color: var(--text); }
+.kbd {
+  font-size: 11px; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); font-family: inherit;
+}
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.btn {
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+  padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 12.5px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 6px; transition: all .15s;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); color: #fff; }
+.btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+/* Sidebar */
+.sidebar {
+  position: fixed; top: var(--topbar-h); left: 0; bottom: 0; width: var(--sidebar-w);
+  background: var(--surface); border-right: 1px solid var(--border);
+  overflow-y: auto; padding: 14px 10px 24px; z-index: 30; transition: transform .2s ease;
+}
+.nav-group-label {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--text-muted); padding: 10px 10px 4px;
+}
+.nav-item {
+  width: 100%; border: 0; background: transparent; color: var(--text);
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px;
+  cursor: pointer; font-size: 13.5px; font-weight: 500; text-align: left; transition: background .12s;
+}
+.nav-item:hover { background: var(--surface-2); }
+.nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.nav-num {
+  width: 20px; height: 20px; border-radius: 6px; font-size: 11px; font-weight: 700;
+  background: var(--surface-2); color: var(--text-muted); display: grid; place-items: center; flex-shrink: 0;
+}
+.nav-item.active .nav-num { background: var(--accent); color: #fff; }
+.sidebar-footer {
+  margin-top: 18px; padding: 12px; border-radius: 10px; background: var(--surface-2);
+  font-size: 12px; color: var(--text-muted);
+}
+.progress-bar { height: 7px; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--success)); width: 0%; transition: width .25s; }
+
+/* Main content */
+.main {
+  margin-left: var(--sidebar-w); padding: calc(var(--topbar-h) + 22px) 28px 60px;
+  max-width: 1320px;
+}
+.section { display: none; }
+.section.active { display: block; }
+
+.section-header { margin-bottom: 20px; }
+.section-header h1 { margin: 0 0 6px; font-size: 25px; letter-spacing: -0.02em; }
+.section-header p { margin: 0; color: var(--text-muted); font-size: 14.5px; }
+
+/* Cards & Grids */
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px 20px; box-shadow: var(--shadow); margin-bottom: 18px;
+}
+.card h2 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.card h3 { margin: 14px 0 8px; font-size: 14.5px; color: var(--text); }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+
+/* KPI */
+.kpi {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px; box-shadow: var(--shadow);
+}
+.kpi-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.kpi-val { font-size: 24px; font-weight: 800; margin: 4px 0 2px; letter-spacing: -0.02em; color: var(--accent); }
+.kpi-sub { font-size: 12px; color: var(--text-muted); }
+
+/* Badges & Pills */
+.badge {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px;
+  font-size: 11.5px; font-weight: 700; white-space: nowrap;
+}
+.badge.ok { background: var(--success-bg); color: var(--success); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.badge.danger { background: var(--danger-bg); color: var(--danger); }
+.badge.info { background: var(--accent-soft); color: var(--accent); }
+.badge.neutral { background: var(--surface-2); color: var(--text-muted); }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.tab-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text-muted);
+  padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+}
+.tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tab-btn:hover:not(.active) { border-color: var(--accent); color: var(--text); }
+
+/* Tables */
+.table-wrap { overflow-x: auto; margin: 10px 0; border: 1px solid var(--border); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.2px; }
+th, td { padding: 9px 11px; border-bottom: 1px solid var(--border); text-align: left; }
+th { background: var(--surface-2); font-weight: 700; font-size: 12.2px; color: var(--text-muted); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+tr.highlight-row td { background: var(--accent-soft); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Formulas */
+.formula-box {
+  background: var(--surface-2); border-left: 4px solid var(--accent);
+  border-radius: 0 10px 10px 0; padding: 12px 16px; margin: 10px 0;
+  font-family: "Cambria Math", "Times New Roman", Georgia, serif; font-size: 15.5px;
+  overflow-x: auto;
+}
+.formula-title {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--accent); margin-bottom: 4px;
+}
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 3px; font-size: 0.92em; line-height: 1.15; }
+.frac .top { border-bottom: 1px solid currentColor; padding: 0 4px 2px; }
+.frac .bot { padding: 2px 4px 0; }
+
+/* Code Blocks */
+.cmd-block {
+  position: relative; background: var(--code-bg); color: var(--code-text);
+  border-radius: 10px; padding: 13px 46px 13px 15px; margin: 8px 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px;
+  overflow-x: auto; white-space: pre; line-height: 1.5;
+}
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); color: #e6edf3;
+  border-radius: 7px; padding: 4px 9px; font-size: 11.5px; cursor: pointer; font-weight: 600;
+}
+.copy-btn:hover { background: rgba(255,255,255,0.2); }
+.copy-btn.copied { background: #0f766e; border-color: #14b8a6; color: #fff; }
+
+/* Callout */
+.callout {
+  border-radius: 10px; padding: 12px 15px; margin: 12px 0; font-size: 13.5px;
+  border: 1px solid var(--border); background: var(--surface-2);
+}
+.callout.accent { background: var(--accent-soft); border-color: var(--accent); }
+.callout.warn { background: var(--warn-bg); border-color: var(--warn); }
+.callout.ok { background: var(--success-bg); border-color: var(--success); }
+
+/* Sliders & Interactive Controls */
+.ctrl-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 12px; }
+.ctrl { display: flex; flex-direction: column; gap: 4px; min-width: 150px; flex: 1; }
+.ctrl label { font-size: 12px; font-weight: 700; color: var(--text-muted); display: flex; justify-content: space-between; }
+.ctrl input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+.ctrl select, .ctrl input[type="number"], .ctrl input[type="text"] {
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+  padding: 7px 10px; border-radius: 8px; font-size: 13px;
+}
+
+/* Canvas & Charts */
+.canvas-box {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px; width: 100%; overflow: hidden;
+}
+canvas { display: block; width: 100%; height: auto; }
+
+/* Gallery */
+.fig-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column;
+}
+.fig-thumb-wrap {
+  background: #fff; border-bottom: 1px solid var(--border); height: 210px;
+  display: flex; align-items: center; justify-content: center; padding: 8px; cursor: zoom-in; position: relative;
+}
+.fig-thumb-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform .18s; }
+.fig-thumb-wrap:hover img { transform: scale(1.03); }
+.fig-zoom-hint {
+  position: absolute; bottom: 8px; right: 8px; background: rgba(15,23,42,0.75); color: #fff;
+  font-size: 11px; padding: 2px 8px; border-radius: 6px; pointer-events: none;
+}
+.fig-body { padding: 13px 15px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.fig-title { font-weight: 700; font-size: 14px; }
+.fig-desc { font-size: 12.8px; color: var(--text-muted); }
+.fig-pitch { font-size: 12.5px; background: var(--accent-soft); padding: 7px 10px; border-radius: 8px; margin-top: auto; }
+
+/* Q&A Cards */
+.qa-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  margin-bottom: 10px; overflow: hidden; box-shadow: var(--shadow);
+}
+.qa-head {
+  padding: 13px 16px; cursor: pointer; display: flex; align-items: flex-start; gap: 10px;
+  justify-content: space-between; user-select: none;
+}
+.qa-head:hover { background: var(--surface-2); }
+.qa-q { font-weight: 700; font-size: 14.5px; flex: 1; }
+.qa-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.qa-body {
+  display: none; padding: 0 16px 14px; border-top: 1px solid var(--border);
+  font-size: 13.8px;
+}
+.qa-card.open .qa-body { display: block; }
+.qa-short {
+  background: var(--success-bg); color: var(--text); border-left: 3px solid var(--success);
+  padding: 9px 12px; border-radius: 0 8px 8px 0; margin: 12px 0 10px; font-weight: 500;
+}
+.qa-actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+
+/* Pipeline visual */
+.pipeline {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0;
+}
+.pipe-step {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px; position: relative;
+}
+.pipe-step h4 { margin: 0 0 6px; font-size: 13.5px; color: var(--accent); }
+.pipe-step p { margin: 0; font-size: 12.5px; color: var(--text-muted); }
+
+/* Lightbox & Search Modal */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(10, 14, 24, 0.72); z-index: 100;
+  display: none; align-items: center; justify-content: center; padding: 20px;
+  backdrop-filter: blur(3px);
+}
+.modal-backdrop.open { display: flex; }
+.lightbox {
+  background: var(--surface); border-radius: 14px; max-width: 1120px; width: 100%; max-height: 92vh;
+  display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-lg);
+}
+.lightbox-top {
+  padding: 12px 18px; border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+}
+.lightbox-img-wrap {
+  background: #fff; flex: 1; min-height: 260px; max-height: 64vh; overflow: auto;
+  display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+.lightbox-img-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.lightbox-foot {
+  padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-2);
+  font-size: 13.5px; display: flex; flex-direction: column; gap: 6px;
+}
+
+.search-modal {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  max-width: 680px; width: 100%; max-height: 80vh; display: flex; flex-direction: column;
+  box-shadow: var(--shadow-lg); overflow: hidden;
+}
+.search-input-wrap {
+  padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px;
+}
+.search-input-wrap input {
+  flex: 1; border: 0; background: transparent; color: var(--text); font-size: 15.5px; outline: none;
+}
+.search-results { overflow-y: auto; padding: 8px; max-height: 60vh; }
+.search-hit {
+  padding: 10px 12px; border-radius: 9px; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+}
+.search-hit:hover { background: var(--accent-soft); }
+.search-hit-title { font-weight: 700; font-size: 13.8px; display: flex; justify-content: space-between; gap: 8px; }
+.search-hit-snip { font-size: 12.4px; color: var(--text-muted); }
+
+/* Checklist */
+.check-item {
+  display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 8px;
+  cursor: pointer; font-size: 13.5px;
+}
+.check-item:hover { background: var(--surface-2); }
+.check-item input { margin-top: 3px; accent-color: var(--success); width: 16px; height: 16px; cursor: pointer; }
+.check-item.checked span { text-decoration: line-through; color: var(--text-muted); }
+
+/* Responsive */
+@media (max-width: 960px) {
+  .menu-btn { display: inline-flex; }
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lg); }
+  .main { margin-left: 0; padding: calc(var(--topbar-h) + 16px) 16px 50px; }
+  .grid-2, .grid-3, .grid-4, .pipeline { grid-template-columns: 1fr; }
+  .brand-sub { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Abrir menú">☰</button>
+  <div class="brand">
+    <div class="brand-dot">G5</div>
+    <div>
+      <div>Smurfs · AIMA Cap. 18</div>
+      <div class="brand-sub">Herramienta de Estudio y Sustentación · ME01 UNAL</div>
+    </div>
+  </div>
+  <button class="search-trigger" id="openSearchBtn">
+    <span>Buscar pregunta, fórmula, distribución, dato, comando…</span>
+    <span class="kbd">Ctrl K</span>
+  </button>
+  <div class="top-actions">
+    <button class="btn" id="defenseBtn" title="Aumenta el tamaño del texto para proyectar en sustentación">Proyección</button>
+    <button class="btn" id="themeBtn" title="Cambiar tema claro/oscuro">Oscuro</button>
+  </div>
+</header>
+
+<aside class="sidebar" id="sidebar">
+  <div class="nav-group-label">Panel de Sustentación</div>
+  <button class="nav-item active" data-sec="resumen"><span class="nav-num">1</span>Resumen y Guion</button>
+  <button class="nav-item" data-sec="modelo"><span class="nav-num">2</span>Modelo, Fórmulas y Sim</button>
+  <button class="nav-item" data-sec="distribuciones"><span class="nav-num">3</span>Distribuciones (12)</button>
+  <button class="nav-item" data-sec="datos"><span class="nav-num">4</span>Datos y Escenarios</button>
+  <button class="nav-item" data-sec="graficos"><span class="nav-num">5</span>Figuras y Diagramas (16)</button>
+  <button class="nav-item" data-sec="arquitectura"><span class="nav-num">6</span>Arquitectura y Código</button>
+  <button class="nav-item" data-sec="comandos"><span class="nav-num">7</span>Comandos y Demo</button>
+  <button class="nav-item" data-sec="preguntas"><span class="nav-num">8</span>Preguntas Posibles (26)</button>
+  <button class="nav-item" data-sec="glosario"><span class="nav-num">9</span>Glosario y Checklist</button>
+
+  <div class="sidebar-footer">
+    <div style="display:flex;justify-content:space-between;font-weight:700;color:var(--text);">
+      <span>Dominio de Q&amp;A</span>
+      <span id="qaProgressTxt">0 / 26</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="qaProgressBar"></div></div>
+    <div style="margin-top:10px;line-height:1.45;">
+      <strong>Atajos:</strong> <span class="kbd">Ctrl K</span> buscar · <span class="kbd">1</span>–<span class="kbd">9</span> secciones · <span class="kbd">Esc</span> cerrar visor.
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+
+  <!-- ================= 1. RESUMEN Y GUION ================= -->
+  <section class="section active" id="sec-resumen">
+    <div class="section-header">
+      <h1>Emparejamiento y Detección de <em>Smurfs</em> con Modelos Probabilísticos de Universo Abierto</h1>
+      <p>Proyecto de curso ME01 (Modelos Estocásticos y Simulación) · Universidad Nacional de Colombia · Grupo 5 · Profesor: Jorge Eduardo Ortiz Triviño</p>
+    </div>
+
+    <div class="grid-4" style="margin-bottom:18px;">
+      <div class="kpi">
+        <div class="kpi-label">Base AIMA Cap. 18</div>
+        <div class="kpi-val">&gt; 80 %</div>
+        <div class="kpi-sub">Cubre §18.1, §18.2, §18.3, §18.4 + §13.4.2 + §14.4</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Ubicación de Smurfs (Esc. 4)</div>
+        <div class="kpi-val">4,1 vs 7,9</div>
+        <div class="kpi-sub">Partidas con <code>bayes+est+id</code> frente a <code>elo</code> (48 % menos)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Señal Real de Estadísticas</div>
+        <div class="kpi-val">4–6× menor</div>
+        <div class="kpi-sub">LAN/NA: B/S = 0,04–0,11 vs 0,34–0,38 del simulador</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Implementación Pura</div>
+        <div class="kpi-val">0 deps · 54 tests</div>
+        <div class="kpi-sub">~3.700 líneas Python stdlib (matplotlib solo grafica)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Guiones rápidos para abrir la sustentación</h2>
+      <div class="tabs" id="pitchTabs">
+        <button class="tab-btn active" data-pitch="p30">Pitch 30 segundos</button>
+        <button class="tab-btn" data-pitch="p2m">Estructura 2 minutos</button>
+        <button class="tab-btn" data-pitch="pHallazgos">Los 4 mensajes que el profesor debe recordar</button>
+      </div>
+      <div id="pitchContent"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Las 4 Preguntas de Investigación (Literal b)</h2>
+        <ol style="padding-left:20px;margin:8px 0;">
+          <li style="margin-bottom:8px;"><strong>Calificación base:</strong> ¿Qué tan bien recupera cada sistema la habilidad real y qué tan parejas salen las partidas sin <em>smurfs</em>?</li>
+          <li style="margin-bottom:8px;"><strong>Velocidad de ubicación:</strong> ¿Cuántas partidas tarda cada sistema en ubicar a un <em>smurf</em> y cuántas partidas desbalanceadas causa mientras tanto?</li>
+          <li style="margin-bottom:8px;"><strong>Inferencia de identidad:</strong> ¿Puede un MCMC de universo abierto descubrir cuentas secundarias y a su dueño real (incluso con disfraz)?</li>
+          <li><strong>Realismo de estadísticas:</strong> ¿Qué sobrevive cuando las estadísticas individuales tienen tan poca señal de habilidad como en partidas reales de Riot?</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h2>Relación con AIMA Cap. 18 (Requisito ≥ 50 %)</h2>
+        <div class="table-wrap" style="margin:6px 0 0;">
+          <table>
+            <thead><tr><th>Sección</th><th>Concepto / Algoritmo</th><th>Módulo</th></tr></thead>
+            <tbody>
+              <tr><td><strong>§18.1 / 18.1.2</strong></td><td>RPM, habilidad latente, TrueSkill, roles</td><td><code>modelo.py</code>, <code>bayes.py</code>, <code>estadisticas.py</code></td></tr>
+              <tr><td><strong>§18.2</strong></td><td>OUPM, #personas desconocido, <em>sybils</em>, MCMC estructural</td><td><code>modelo.py</code>, <code>identidad.py</code></td></tr>
+              <tr><td><strong>§18.3</strong></td><td>Asociación de datos, restricción de no co-ocurrencia</td><td><code>identidad.py</code></td></tr>
+              <tr><td><strong>§18.4 / 18.4.5</strong></td><td>PPL embebido (<code>sample</code>/<code>observe</code>), LW y MH sobre trazas</td><td><code>ppl.py</code>, <code>modelo.py</code>, <code>mundo.py</code></td></tr>
+              <tr><td><strong>§13.4.2 &amp; §14.4</strong></td><td>Gibbs / MH + Actualización lineal-gaussiana de Kalman</td><td><code>ppl.py</code>, <code>identidad.py</code>, <code>bayes.py</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Contraste de las 6 Hipótesis (H1 a H6)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Hipótesis</th><th>Veredicto</th><th>Evidencia experimental clave</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>H1.</strong> <code>bayes</code> supera a <code>elo</code> en habilidad y partidas parejas.</td>
+              <td><span class="badge ok">Confirmada</span></td>
+              <td>Esc. 1: Spearman <strong>0,896</strong> vs 0,870; desbalanceadas <strong>46,4 %</strong> vs 50,7 % (mismo costo: ~2 s).</td>
+            </tr>
+            <tr>
+              <td><strong>H2.</strong> <code>bayes</code> ubica smurfs antes que <code>elo</code>; <code>elo-k64</code> queda en medio.</td>
+              <td><span class="badge ok">Confirmada</span></td>
+              <td>Esc. 2: <code>bayes</code> 4,50 ± 0,59; <code>elo-k64</code> 6,02 ± 1,24; <code>elo</code> 7,54 ± 1,32. Igual en Esc. 4 (4,66; 6,56; 7,88).</td>
+            </tr>
+            <tr>
+              <td><strong>H3.</strong> Los duelos de línea acortan la ubicación si reflejan habilidad.</td>
+              <td><span class="badge warn">Con condición</span></td>
+              <td>Esc. 2 (<code>peso=1,0</code>): baja a <strong>2,78 partidas</strong> y 56,6 desbalanceadas (76 % menos que Elo). Pero ver H5.</td>
+            </tr>
+            <tr>
+              <td><strong>H4.</strong> La identidad detecta por campeones y cae con disfraz.</td>
+              <td><span class="badge ok">Confirmada y matizada</span></td>
+              <td>Esc. 3: sin disfraz AUC <strong>0,976</strong>, dueño correcto <strong>98,3 %</strong>. Disfraz 0,5 → exh. 10,7 %. Disfraz 0,9 → <strong>0 % dueño correcto</strong>.</td>
+            </tr>
+            <tr>
+              <td><strong>H5.</strong> Con estadísticas débiles cae <code>bayes+est</code> y sobrevive identidad.</td>
+              <td><span class="badge ok">Más fuerte de lo esperado</span></td>
+              <td>Esc. 4 (<code>peso=0,15</code>): la ventaja de <code>bayes+est</code> <strong>desaparece</strong> (5,02 vs 4,66 de <code>bayes</code>). <code>bayes+est+id</code> baja a <strong>4,08</strong> y AUC 0,982.</td>
+            </tr>
+            <tr>
+              <td><strong>H6.</strong> En datos reales la señal es más débil y requiere control.</td>
+              <td><span class="badge ok">Confirmada</span></td>
+              <td>B/S real 4–6× menor. En NA Apex: 9/44 marcadas (20 %) vs placebo 5/44 (11 %, máx. P=0,99 &gt; 0,98 real).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Integrantes del Grupo 5 (SIA)</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <span class="badge neutral">ALVAREZ LOZANO JUAN JOSE</span>
+        <span class="badge neutral">BENAVIDES CAGUASANGO ADRIAN ALEXANDER</span>
+        <span class="badge neutral">BERMÚDEZ GUÁQUETA TOMÁS ALEJANDRO</span>
+        <span class="badge neutral">BUITRAGO CASTILLO MIGUEL ANGEL</span>
+        <span class="badge neutral">OVIEDO QUIROGA MICHAEL DANIELS</span>
+        <span class="badge neutral">RODRIGUEZ CHIQUIZA JUAN SEBASTIAN</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 2. MODELO, FÓRMULAS Y SIMULADOR ================= -->
+  <section class="section" id="sec-modelo">
+    <div class="section-header">
+      <h1>Modelo Generativo, Ecuaciones y Simulador Interactivo</h1>
+      <p>Todas las fórmulas matemáticas del marco teórico y el código, más una demostración en vivo de por qué <code>bayes</code> (ADF) ubica más rápido que <code>elo</code>.</p>
+    </div>
+
+    <div class="card">
+      <h2>1. Modelo Probabilístico de Universo Abierto (OUPM — AIMA §18.2)</h2>
+      <div class="cmd-block" style="padding-right:15px;">para cada cuenta c:
+    Secundaria(c) ~ Bernoulli(π(nivel(c)))       # π = 0,30 si nivel &lt; 60; 0 en identidad.py (0,02 en modelo.py) si nivel ≥ 60
+    si es principal:  crea persona NUEVA p;  Habilidad(p) ~ N(μ=1500, σ²=350²)
+    si es secundaria: Dueño(c) ~ Uniforme(personas existentes)
+    #Personas = #cuentas principales             # número de objetos desconocido a priori (universo abierto)
+
+Desempeño(c, g) ~ N(Habilidad(Dueño(c)), β²=200²)
+Gana A  ⇔  Σ_{c∈A} Desempeño(c, g) &gt; Σ_{c∈B} Desempeño(c, g)
+        ⇒  P(gana A | s) = Φ( (Σ_A s − Σ_B s) / (√10 · β) )
+
+Campeones(p) ~ Dirichlet(α = 0,05)               # compartido por todas las cuentas de p (integrado: Dirichlet-multinomial)
+Duelo(i, j, g):  I ~ N(A₀ + B·(s_i − s_j)/β + C·w, S²)   # por rol, contra el rival de línea
+
+Restricción dura: una misma persona NO puede jugar dos cuentas en la misma partida.</div>
+      <div class="callout accent">
+        <strong>Consultas de interés:</strong> <code>P(Secundaria(c))</code> · <code>P(Dueño(c₁) = Dueño(c₂))</code> · <code>E[Habilidad(Dueño(c))]</code> · <code>P(gana A)</code> para el emparejador (que evalúa los 2⁵ = 32 repartos posibles entre los 5 pares de rol).
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>2. Calificación Bayesiana en Línea (ADF / TrueSkill — <code>bayes.py</code>)</h2>
+        <p style="font-size:13.5px;color:var(--text-muted);margin-top:0;">Antes de cada partida se suma deriva temporal <i>τ</i>² = 5² a cada varianza <i>σ</i>². Tras observar el ganador:</p>
+        <div class="formula-box">
+          <div class="formula-title">Variación total y margen estandarizado</div>
+          <i>c</i>² = 10<i>β</i>² + ∑<sub><i>i</i>=1..10</sub> <i>σ</i><sub><i>i</i></sub>², &nbsp;&nbsp;&nbsp;
+          <i>t</i> = <span class="frac"><span class="top">∑<sub>ganador</sub> <i>μ</i><sub><i>i</i></sub> − ∑<sub>perdedor</sub> <i>μ</i><sub><i>j</i></sub></span><span class="bot"><i>c</i></span></span>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">Momentos de la normal truncada (emparejamiento de momentos)</div>
+          <i>v</i>(<i>t</i>) = <span class="frac"><span class="top"><i>φ</i>(<i>t</i>)</span><span class="bot">Φ(<i>t</i>)</span></span>, &nbsp;&nbsp;&nbsp;
+          <i>w</i>(<i>t</i>) = <i>v</i>(<i>t</i>)·(<i>v</i>(<i>t</i>) + <i>t</i>)
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">Actualización de media y varianza (+ ganador, − perdedor)</div>
+          <i>μ</i><sub><i>i</i></sub> ← <i>μ</i><sub><i>i</i></sub> ± <span class="frac"><span class="top"><i>σ</i><sub><i>i</i></sub>²</span><span class="bot"><i>c</i></span></span> <i>v</i>(<i>t</i>), &nbsp;&nbsp;&nbsp;
+          <i>σ</i><sub><i>i</i></sub>² ← <i>σ</i><sub><i>i</i></sub>² · (1 − <span class="frac"><span class="top"><i>σ</i><sub><i>i</i></sub>²</span><span class="bot"><i>c</i>²</span></span> <i>w</i>(<i>t</i>))
+        </div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:0;"><strong>Clave para explicar:</strong> Una cuenta nueva tiene <i>σ</i>² grande (350²), así que el paso <i>σ</i>²/<i>c</i> es grande y sube rápido. Una cuenta vieja tiene <i>σ</i>² pequeño y casi no oscila. Elo no tiene <i>σ</i>².</p>
+      </div>
+
+      <div class="card">
+        <h2>3. Duelos de Línea + Kalman (<code>estadisticas.py</code>, <code>bayes.py</code>)</h2>
+        <p style="font-size:13.5px;color:var(--text-muted);margin-top:0;">5 rasgos por jugador: <code>log1p</code> de oro/min, cs/min, daño/min, visión/min, y <code>log((K+A+1)/(D+1))</code>. El duelo es la diferencia <i>x</i><sub><i>k</i></sub> contra el rival del mismo rol.</p>
+        <div class="formula-box">
+          <div class="formula-title">Regresión por rol (mínimos cuadrados con cresta 10⁻⁶)</div>
+          <i>x</i><sub><i>k</i></sub> ≈ <i>α</i><sub><i>k</i></sub> + <i>b</i><sub><i>k</i></sub> <span class="frac"><span class="top"><i>s</i><sub><i>i</i></sub> − <i>s</i><sub><i>j</i></sub></span><span class="bot"><i>β</i></span></span> + <i>c</i><sub><i>k</i></sub> <i>w</i>, &nbsp;&nbsp;
+          <i>a</i><sub><i>k</i></sub> ∝ <span class="frac"><span class="top">max(0, <i>b</i><sub><i>k</i></sub>)</span><span class="bot">var<sub><i>k</i></sub></span></span>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">Índice combinado y diagnóstico señal/ruido</div>
+          <i>I</i> = ∑<sub><i>k</i></sub> <i>a</i><sub><i>k</i></sub> <i>x</i><sub><i>k</i></sub> ~ 𝒩(<i>A</i>₀ + <i>B</i>·(<i>s</i><sub><i>i</i></sub>−<i>s</i><sub><i>j</i></sub>)/<i>β</i> + <i>C</i>·<i>w</i>, <i>S</i>²)<br>
+          <strong><i>B/S</i></strong> = señal de habilidad &nbsp;|&nbsp; <strong><i>C/S</i></strong> = señal de ganar
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">Actualización lineal-gaussiana (Kalman, AIMA §14.4)</div>
+          <i>y</i> = <i>I</i> − <i>A</i>₀ − <i>C</i>·<i>w</i>, &nbsp; <i>h</i> = <i>B</i>/<i>β</i>, &nbsp; <i>R</i> = <i>S</i>² + <i>h</i>²(<i>σ</i><sub><i>i</i></sub>² + <i>σ</i><sub><i>j</i></sub>²)<br>
+          <i>K</i><sub><i>i</i></sub> = <span class="frac"><span class="top"><i>h</i>·<i>σ</i><sub><i>i</i></sub>²</span><span class="bot"><i>R</i></span></span>, &nbsp; <i>μ</i><sub><i>i</i></sub> ← <i>μ</i><sub><i>i</i></sub> + <i>K</i><sub><i>i</i></sub>(<i>y</i> − <i>h</i>(<i>μ</i><sub><i>i</i></sub>−<i>μ</i><sub><i>j</i></sub>)), &nbsp; <i>σ</i><sub><i>i</i></sub>² ← <i>σ</i><sub><i>i</i></sub>²(1 − <i>h</i>·<i>K</i><sub><i>i</i></sub>)
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>4. Lightweight MH sobre Trazas (<code>ppl.py</code> — Wingate 2011)</h2>
+        <div class="formula-box">
+          <div class="formula-title">Razón de aceptación logarítmica con cambio de dimensión</div>
+          log <i>α</i> = log <i>p</i>(<i>T</i>′) − log <i>p</i>(<i>T</i>) + log|<i>T</i>| − log|<i>T</i>′|<br>
+          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ [log <i>q</i>(viejo) + ∑ log <i>p</i>(desechadas)] − [log <i>q</i>(nuevo) + ∑ log <i>p</i>(frescas)]
+        </div>
+        <div class="callout warn">
+          <strong>Bug crítico que se descubrió y corrigió:</strong> Si una propuesta cambia el dominio de otra variable y obliga a remuestrear un valor reutilizado, la traza es <strong>irreversible</strong> y rompe el balance detallado (en la prueba unitaria sesgaba <i>P</i>(<i>n</i>=1) a <strong>0,78</strong> vs el exacto <strong>0,12</strong>). Al marcarla irreversible y rechazarla, recupera exactamente 0,12.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>5. Identidad MCMC: Canopy + Neal 8 + Dirichlet Colapsada</h2>
+        <ul style="font-size:13.5px;padding-left:18px;margin:6px 0;">
+          <li style="margin-bottom:6px;"><strong>Paso 1 — Habilidad(<i>p</i>):</strong> Metropolis con caminata aleatoria; solo recalcula la log-verosimilitud en las partidas y duelos donde jugó <i>p</i>.</li>
+          <li style="margin-bottom:6px;"><strong>Paso 2 — Dueño(<i>c</i>):</strong> Gibbs restringido entre «persona propia nueva» y los <strong><i>K</i> = 10 vecinos</strong> más cercanos en similitud coseno de campeones (<em>canopy blocking</em>, McCallum 2000).</li>
+          <li style="margin-bottom:6px;"><strong>Dirichlet-Multinomial colapsada:</strong> Se integra analíticamente <i>θ</i><sub><i>p</i></sub> ~ Dir(<i>α</i>=0,05) usando <code>math.lgamma</code> sin muestrear vectores de 60 probabilidades.</li>
+          <li style="margin-bottom:6px;"><strong>Algoritmo 8 de Neal (2000):</strong> Para evaluar «crear persona nueva» sin dimensión infinita, sortea <strong><i>m</i> = 3 habilidades auxiliares</strong> de la previa 𝒩(<i>μ</i>, <i>σ</i>²) y promedia sus verosimilitudes.</li>
+          <li><strong>Restricción dura:</strong> Cualquier persona que haya aparecido en la misma partida que <i>c</i> queda excluida.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Simulador Interactivo en Vivo: ¿Por qué <code>bayes</code> (ADF) ubica un <em>smurf</em> antes que <code>elo</code>?</h2>
+      <p style="font-size:13.5px;color:var(--text-muted);margin-top:0;">Usa esto durante la sustentación para demostrar visualmente el efecto de la incertidumbre <i>σ</i> frente al <i>K</i> fijo de Elo. Un <em>smurf</em> con habilidad real alta arranca en 1500 enfrentando rivales de 1500.</p>
+      <div class="ctrl-row">
+        <div class="ctrl">
+          <label><span>Habilidad real del smurf</span><strong id="simSkillVal">2150</strong></label>
+          <input type="range" id="simSkill" min="1650" max="2450" step="25" value="2150">
+        </div>
+        <div class="ctrl">
+          <label><span>Partidas simuladas</span><strong id="simGamesVal">20</strong></label>
+          <input type="range" id="simGames" min="8" max="40" step="1" value="20">
+        </div>
+        <div class="ctrl">
+          <label><span>Señal de duelos (B/S)</span><strong id="simBSVal">0.35 (Esc. 2)</strong></label>
+          <input type="range" id="simBS" min="0.05" max="0.40" step="0.05" value="0.35">
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-end;">
+          <button class="btn primary" id="simRunBtn">Nueva secuencia aleatoria</button>
+          <button class="btn" id="simUnluckyBtn" title="Pierde 4 de las primeras 6 como en la Figura 3">Simular mala racha inicial</button>
+        </div>
+      </div>
+      <div class="canvas-box">
+        <canvas id="adfSimCanvas" width="980" height="310"></canvas>
+      </div>
+      <div id="adfSimSummary" style="margin-top:10px;font-size:13.2px;display:flex;flex-wrap:wrap;gap:12px;"></div>
+    </div>
+  </section>
+
+  <!-- ================= 3. DISTRIBUCIONES USADAS ================= -->
+  <section class="section" id="sec-distribuciones">
+    <div class="section-header">
+      <h1>Distribuciones de Probabilidad Usadas en el Proyecto (12)</h1>
+      <p>Todas implementadas desde cero con <code>math</code> y <code>random</code> de la biblioteca estándar de Python. Selecciona cualquiera para explorar su fórmula, su papel en el código y su curva interactiva.</p>
+    </div>
+
+    <div class="tabs" id="distFilterTabs">
+      <button class="tab-btn active" data-df="all">Todas (12)</button>
+      <button class="tab-btn" data-df="ppl">Motor <code>ppl.py</code> (6)</button>
+      <button class="tab-btn" data-df="mundo">Simulador <code>mundo.py</code> (8)</button>
+      <button class="tab-btn" data-df="inferencia">Inferencia / Métricas (5)</button>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+      <div id="distList" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+      <div class="card" style="position:sticky;top:calc(var(--topbar-h) + 16px);" id="distInspector">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <h2 id="diName" style="margin:0;">Normal — 𝒩(μ, σ²)</h2>
+          <span class="badge info" id="diType">Continua</span>
+        </div>
+        <p id="diDesc" style="font-size:13.5px;color:var(--text-muted);margin:8px 0;"></p>
+        <div class="formula-box" id="diFormula"></div>
+        <div id="diUsage" style="font-size:13.2px;margin:10px 0;"></div>
+        <div class="ctrl-row" id="diControls"></div>
+        <div class="canvas-box">
+          <canvas id="distCanvas" width="540" height="250"></canvas>
+        </div>
+        <div class="callout" id="diNote" style="margin-bottom:0;margin-top:10px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 4. DATOS Y ESCENARIOS ================= -->
+  <section class="section" id="sec-datos">
+    <div class="section-header">
+      <h1>Datos Experimentales y Comparador Interactivo</h1>
+      <p>Resultados exactos de las 5 semillas (1000 personas, 40 días) en los Escenarios 1 a 4, calibración real LAN/NA y Escenario R con control placebo.</p>
+    </div>
+
+    <div class="card">
+      <h2>Comparador Interactivo: Escenario 2 (Estadísticas Fuertes) vs. Escenario 4 (Estadísticas Débiles 0,15)</h2>
+      <div class="ctrl-row" style="margin-bottom:8px;">
+        <div class="tabs" id="chartMetricTabs" style="margin:0;">
+          <button class="tab-btn active" data-metric="ubicar">Partidas hasta ubicar (↓ mejor)</button>
+          <button class="tab-btn" data-metric="nunca">Smurfs nunca ubicados (↓ mejor)</button>
+          <button class="tab-btn" data-metric="desbAntes">Desbalanceadas antes de ubicar (↓ mejor)</button>
+          <button class="tab-btn" data-metric="fracSmurf">Frac. desbal. con smurf % (↓ mejor)</button>
+          <button class="tab-btn" data-metric="spearman">Spearman principales (↑ mejor)</button>
+          <button class="tab-btn" data-metric="tiempo">Tiempo ejecución s (↓ mejor)</button>
+        </div>
+      </div>
+      <div class="canvas-box">
+        <canvas id="escChartCanvas" width="980" height="330"></canvas>
+      </div>
+      <div id="escChartInsight" class="callout accent" style="margin-bottom:0;"></div>
+    </div>
+
+    <div class="card">
+      <h2>Tablas Completas por Escenario</h2>
+      <div class="tabs" id="dataTabs">
+        <button class="tab-btn active" data-dt="e1">Esc. 1: Sin smurfs</button>
+        <button class="tab-btn" data-dt="e2">Esc. 2: Con smurfs</button>
+        <button class="tab-btn" data-dt="e3">Esc. 3: Disfraz</button>
+        <button class="tab-btn" data-dt="cal">Calibración LAN / NA</button>
+        <button class="tab-btn" data-dt="e4">Esc. 4: Est. débiles (0,15)</button>
+        <button class="tab-btn" data-dt="eR">Esc. R: NA Apex + Placebo</button>
+      </div>
+      <div id="dataTabContent"></div>
+    </div>
+  </section>
+
+  <!-- ================= 5. FIGURAS Y DIAGRAMAS ================= -->
+  <section class="section" id="sec-graficos">
+    <div class="section-header">
+      <h1>Galería de Figuras (8) y Diagramas de Diseño (8)</h1>
+      <p>Haz clic en cualquier imagen para abrirla a pantalla completa con zoom y guía de qué decirle al jurado.</p>
+    </div>
+
+    <div class="tabs" id="galleryTabs">
+      <button class="tab-btn active" data-gal="figuras">8 Figuras de Experimentación (Literal f)</button>
+      <button class="tab-btn" data-gal="diagramas">8 Diagramas de Diseño UML/Flujo (Literal c)</button>
+    </div>
+
+    <div class="grid-2" id="galleryGrid"></div>
+  </section>
+
+  <!-- ================= 6. ARQUITECTURA Y CÓDIGO ================= -->
+  <section class="section" id="sec-arquitectura">
+    <div class="section-header">
+      <h1>Arquitectura, Módulos, Esquema SQLite y Decisiones de Diseño</h1>
+      <p>~3.700 líneas de Python 100 % biblioteca estándar, sin dependencias externas, con un esquema SQLite unificado para datos simulados y reales.</p>
+    </div>
+
+    <div class="card">
+      <h2>Tubería de 4 Etapas</h2>
+      <div class="pipeline">
+        <div class="pipe-step">
+          <h4>1. Fuentes de Partidas</h4>
+          <p><strong>Simulador:</strong> <code>mundo.py</code>, <code>emparejamiento.py</code>, <code>simulador.py</code>.<br><strong>Reales:</strong> <code>descargar.py</code>, <code>riot.py</code>, <code>datos.py</code> (hash salado).</p>
+        </div>
+        <div class="pipe-step">
+          <h4>2. Esquema SQLite Común</h4>
+          <p><code>partidas</code> y <code>participantes</code> idénticas. Simulador agrega <code>verdad_*</code>, <code>calificaciones</code>, <code>config</code>. Real agrega <code>rangos</code>.</p>
+        </div>
+        <div class="pipe-step">
+          <h4>3. Inferencia</h4>
+          <p><code>ppl.py</code> + <code>modelo.py</code> (genérico), <code>estadisticas.py</code>, <code>bayes.py</code> (ADF+Kalman), <code>reales.py</code>, <code>identidad.py</code> (MCMC).</p>
+        </div>
+        <div class="pipe-step">
+          <h4>4. Métricas y Figuras</h4>
+          <p><code>metricas.py</code>, <code>escenarios.py</code>, <code>identidad_real.py</code> → CSVs → <code>exportar_figuras.py</code> → <code>graficar.py</code> (matplotlib).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Mapa de Archivos (~3.700 líneas)</h2>
+        <div class="tabs" id="modFilterTabs">
+          <button class="tab-btn active" data-mf="all">Todos</button>
+          <button class="tab-btn" data-mf="lib">Paquete smurfs/ (13)</button>
+          <button class="tab-btn" data-mf="cli">Scripts CLI (6)</button>
+          <button class="tab-btn" data-mf="test">Pruebas (54)</button>
+        </div>
+        <div class="table-wrap" style="max-height:420px;overflow-y:auto;">
+          <table>
+            <thead><tr><th>Archivo</th><th class="num">Líneas</th><th>Rol principal</th></tr></thead>
+            <tbody id="modTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Esquema SQLite Unificado (7 Tablas)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tabla</th><th>Origen</th><th>Columnas clave</th></tr></thead>
+            <tbody>
+              <tr><td><code>partidas</code></td><td><span class="badge info">Común</span></td><td><code>id</code>, <code>inicio_ms</code>, <code>duracion_s</code>, <code>cola</code>, <code>parche</code>, <code>remake</code> (&lt;300 s)</td></tr>
+              <tr><td><code>participantes</code></td><td><span class="badge info">Común</span></td><td><code>partida</code>, <code>cuenta</code> (hash), <code>equipo</code> (100/200), <code>gano</code>, <code>rol</code>, <code>campeon</code>, <code>nivel_cuenta</code>, K/D/A, oro, cs, vision, dano</td></tr>
+              <tr><td><code>rangos</code></td><td><span class="badge warn">Real</span></td><td><code>cuenta</code>, <code>cola</code>, <code>tier</code>, <code>division</code>, <code>lp</code>, <code>victorias</code>, <code>derrotas</code></td></tr>
+              <tr><td><code>verdad_cuentas</code></td><td><span class="badge ok">Sim</span></td><td><code>cuenta</code>, <code>persona</code>, <code>habilidad</code>, <code>secundaria</code>, <code>creada_dia</code></td></tr>
+              <tr><td><code>verdad_partidas</code></td><td><span class="badge ok">Sim</span></td><td><code>partida</code>, <code>dia</code>, <code>prob_a_real</code>, <code>prob_a_sistema</code>, <code>hay_smurf</code></td></tr>
+              <tr><td><code>calificaciones</code></td><td><span class="badge ok">Sim</span></td><td><code>partida</code>, <code>cuenta</code>, calificación previa a la partida</td></tr>
+              <tr><td><code>config</code></td><td><span class="badge ok">Sim</span></td><td>Parámetros de <code>mundo.Config</code> serializados</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Decisiones Técnicas Destacadas</h3>
+        <ul style="font-size:13px;padding-left:18px;margin:6px 0;">
+          <li style="margin-bottom:5px;"><strong>Doble implementación:</strong> <code>modelo.py</code> (PPL genérico §18.4, validado contra exactos) vs. <code>mundo.py</code>/<code>identidad.py</code> (Python directo rápido para 1000 personas).</li>
+          <li style="margin-bottom:5px;"><strong>Sin fuga de datos (<em>data leakage</em>):</strong> <code>bayes+est</code> calibra en una simulación aparte (<code>semilla + 1000</code>, sin smurfs).</li>
+          <li style="margin-bottom:5px;"><strong>Privacidad Riot API:</strong> <code>sha256(sal + puuid)[:12]</code>; clave en <code>.env</code> y sal en <code>datos/sal.txt</code> (ambos fuera de git); reportes sin LP exacto.</li>
+          <li style="margin-bottom:5px;"><strong>Resiliencia HTTP:</strong> Rate limiter persistido en disco (12 req/s, 90 req/2 min), <code>Retry-After</code>, <code>User-Agent</code> propio contra Cloudflare 1010.</li>
+          <li><strong>Emparejador realista:</strong> Cola por 5 roles, bisección en ventana expansiva (100 + 75/ronda, máx. 6 rondas), elige el mejor de los 2⁵ = 32 repartos.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 7. COMANDOS Y DEMO EN VIVO ================= -->
+  <section class="section" id="sec-comandos">
+    <div class="section-header">
+      <h1>Comandos, Constructor CLI y Guion de Demo en Vivo</h1>
+      <p>Todos los comandos se ejecutan desde la carpeta <code>codigo/</code>. Haz clic en <strong>Copiar</strong> para pegarlos directo en la terminal durante la sustentación.</p>
+    </div>
+
+    <div class="card">
+      <h2>Constructor Interactivo de <code>simular.py</code> (para pruebas en vivo si el profesor pide variar parámetros)</h2>
+      <div class="grid-3">
+        <div class="ctrl">
+          <label><span>Sistema (<code>--sistema</code>)</span></label>
+          <select id="cliSis">
+            <option value="elo">elo (Elo por equipos K=32)</option>
+            <option value="elo-k64">elo-k64 (K=64 en 10 primeras)</option>
+            <option value="bayes">bayes (ADF / TrueSkill)</option>
+            <option value="bayes+est" selected>bayes+est (ADF + Duelos Kalman)</option>
+            <option value="bayes+id">bayes+id (ADF + MCMC Identidad)</option>
+            <option value="bayes+est+id">bayes+est+id (Modelo completo)</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <label><span>Personas (<code>--personas</code>)</span><strong id="cliPerVal">1000</strong></label>
+          <input type="range" id="cliPer" min="200" max="2000" step="100" value="1000">
+        </div>
+        <div class="ctrl">
+          <label><span>Días (<code>--dias</code>)</span><strong id="cliDiasVal">40</strong></label>
+          <input type="range" id="cliDias" min="10" max="60" step="5" value="40">
+        </div>
+        <div class="ctrl">
+          <label><span>Frac. smurfs (<code>--frac-smurfs</code>)</span><strong id="cliFracVal">0.06</strong></label>
+          <input type="range" id="cliFrac" min="0" max="0.15" step="0.01" value="0.06">
+        </div>
+        <div class="ctrl">
+          <label><span>Peso habilidad (<code>--peso-habilidad</code>)</span><strong id="cliPesoVal">0.15</strong></label>
+          <input type="range" id="cliPeso" min="0" max="1" step="0.05" value="0.15">
+        </div>
+        <div class="ctrl">
+          <label><span>Semilla (<code>--semilla</code>)</span></label>
+          <input type="number" id="cliSem" value="1" min="1" max="999">
+        </div>
+      </div>
+      <div class="cmd-block" id="cliPreview"></div>
+      <div id="cliEta" style="font-size:12.8px;color:var(--text-muted);"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Guion de Demo en Vivo (3 minutos)</h2>
+        <ol style="font-size:13.5px;padding-left:20px;">
+          <li style="margin-bottom:10px;">
+            <strong>Paso 1 — Verificar motor PPL y pruebas (15 s, sin red):</strong>
+            <div class="cmd-block">python -m unittest discover -s pruebas<button class="copy-btn">Copiar</button></div>
+            <span style="color:var(--text-muted);font-size:12.5px;">Muestra las 54 pruebas pasando en Python puro (incluyendo convergencia a 3/4 y el test de reversibilidad en universo abierto).</span>
+          </li>
+          <li style="margin-bottom:10px;">
+            <strong>Paso 2 — Comparar Elo vs. Bayes en vivo (~4 s total):</strong>
+            <div class="cmd-block">python simular.py --sistema elo --semilla 1
+python simular.py --sistema bayes --semilla 1<button class="copy-btn">Copiar</button></div>
+            <span style="color:var(--text-muted);font-size:12.5px;">Compara en el JSON impreso <code>partidas_hasta_ubicar_media</code> (~7,5 vs ~4,5) y <code>desbalanceadas_antes_de_ubicar</code>.</span>
+          </li>
+          <li>
+            <strong>Paso 3 — Mostrar el efecto de estadísticas fuertes vs. realistas (~6 s):</strong>
+            <div class="cmd-block">python simular.py --sistema bayes+est --semilla 1 --peso-habilidad 1.0
+python simular.py --sistema bayes+est --semilla 1 --peso-habilidad 0.15<button class="copy-btn">Copiar</button></div>
+            <span style="color:var(--text-muted);font-size:12.5px;">Demuestra en directo el hallazgo central del Escenario 4.</span>
+          </li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h2>Todos los Comandos de Referencia</h2>
+        <h3>Escenarios y Reproducibilidad</h3>
+        <div class="cmd-block"># Un escenario rápido con una semilla (~30 s)
+python escenarios.py --escenarios 1 --semillas 1
+
+# Todos los escenarios 1 a 4, semillas 1 a 5 (~20 min)
+python escenarios.py
+
+# Exportar CSV de figuras (~3 min, biblioteca estándar)
+python exportar_figuras.py
+
+# Dibujar las 8 figuras PNG/PDF (matplotlib vía uv)
+uv run --group graficas graficar.py<button class="copy-btn">Copiar</button></div>
+
+        <h3>Datos Reales (API Riot) e Identidad + Placebo</h3>
+        <div class="cmd-block"># Identidad + 3 sorteos placebo sobre NA Apex (~40 s)
+python identidad_real.py
+
+# Descargar cima de NA (requiere RIOT_API_KEY en codigo/.env)
+python descargar.py --apex challenger grandmaster --plataforma na1 \
+  --bd datos/na1-apex.db --por-cuenta 10 --max-partidas 600 --rangos
+
+# Descargar desde una cuenta semilla (LAN)
+python descargar.py "Nombre#TAG" --por-cuenta 20 --max-partidas 300 --rangos<button class="copy-btn">Copiar</button></div>
+
+        <h3>Script rápido en Python para probar disfraz (<code>prob_disfraz_smurf</code>)</h3>
+        <div class="cmd-block">python -c "from pathlib import Path; from smurfs.mundo import Config; from smurfs.bayes import Bayesiano; from smurfs.simulador import simular; from smurfs.metricas import resumen; c=Config(personas=500,dias=30,prob_disfraz_smurf=0.5,semilla=3); r=simular(c,Bayesiano(c.mu,c.sigma,c.beta),Path('datos/demo_disfraz.db')); print(resumen(r)['smurfs'])"<button class="copy-btn">Copiar</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 8. PREGUNTAS POSIBLES (Q&A) ================= -->
+  <section class="section" id="sec-preguntas">
+    <div class="section-header">
+      <h1>Banco de Preguntas Posibles de Sustentación (26)</h1>
+      <p>Preguntas de teoría (AIMA Cap. 18), matemáticas/estadística, resultados experimentales y diseño/trampa. Marca las que ya dominas o activa el Modo Flashcard para estudiar.</p>
+    </div>
+
+    <div class="card" style="padding:14px 16px;">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+        <div class="tabs" id="qaCatTabs" style="margin:0;">
+          <button class="tab-btn active" data-qcat="all">Todas (26)</button>
+          <button class="tab-btn" data-qcat="aima">AIMA Cap. 18</button>
+          <button class="tab-btn" data-qcat="mate">Matemáticas / Est.</button>
+          <button class="tab-btn" data-qcat="resultados">Resultados / Hallazgos</button>
+          <button class="tab-btn" data-qcat="codigo">Diseño / Trampa</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn" id="qaExpandAllBtn">Abrir todas</button>
+          <button class="btn" id="qaCollapseAllBtn">Cerrar todas (Flashcards)</button>
+          <button class="btn" id="qaRandomBtn">Pregunta al azar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="qaList"></div>
+  </section>
+
+  <!-- ================= 9. GLOSARIO Y CHECKLIST ================= -->
+  <section class="section" id="sec-glosario">
+    <div class="section-header">
+      <h1>Glosario Técnico y Checklist Pre-Sustentación</h1>
+      <p>Definiciones precisas para no dudar ante términos técnicos y lista de verificación antes de presentar.</p>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+      <div class="card">
+        <h2>Glosario Rápido</h2>
+        <div class="ctrl" style="margin-bottom:12px;">
+          <input type="text" id="glossFilter" placeholder="Filtrar término (ej. canopy, brier, burn-in, sybil, apex)…">
+        </div>
+        <div id="glossList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Checklist Pre-Sustentación</h2>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:0;">Tu progreso se guarda automáticamente en el navegador.</p>
+        <div id="checklistBox"></div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <button class="btn" id="resetCheckBtn">Reiniciar checklist</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Search Modal (Ctrl+K) -->
+<div class="modal-backdrop" id="searchModal">
+  <div class="search-modal">
+    <div class="search-input-wrap">
+      <span style="font-weight:700;color:var(--accent);">Buscar</span>
+      <input type="text" id="searchInput" placeholder="Ej: Neal, Brier, 0.15, Poisson, disfraz, placebo, reversibilidad, Kalman…">
+      <button class="btn" id="closeSearchBtn">Esc</button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<!-- Image Lightbox Modal -->
+<div class="modal-backdrop" id="lightboxModal">
+  <div class="lightbox">
+    <div class="lightbox-top">
+      <strong id="lbTitle">Figura</strong>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="lbPrevBtn">← Anterior</button>
+        <button class="btn" id="lbNextBtn">Siguiente →</button>
+        <button class="btn" id="lbCloseBtn">Cerrar (Esc)</button>
+      </div>
+    </div>
+    <div class="lightbox-img-wrap">
+      <img id="lbImg" src="" alt="">
+    </div>
+    <div class="lightbox-foot">
+      <div id="lbPitch"></div>
+      <div id="lbDetail" style="color:var(--text-muted);font-size:12.8px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== DATOS VERIFICADOS DEL PROYECTO ====================
+
+const PITCHES = {
+  p30: `<p style="margin:0;font-size:14.5px;line-height:1.65;">
+    En juegos competitivos 5 contra 5 como <em>League of Legends</em>, un <strong>smurf</strong> es un jugador experto que entra con una cuenta nueva y desbalancea las partidas hasta que el sistema lo ubica. Formalizamos este problema como un <strong>modelo probabilístico de universo abierto (AIMA §18.2)</strong>, donde observamos <em>cuentas</em> pero el número de <em>personas</em> reales y el dueño de cada cuenta son desconocidos (un <em>ataque Sybil</em>). Implementamos desde cero en Python puro un motor probabilístico con <strong>MH sobre trazas (§18.4)</strong>, calificación bayesiana en línea tipo <strong>TrueSkill + Kalman</strong>, y un <strong>MCMC de identidad</strong> con bloqueo <em>canopy</em> y algoritmo 8 de Neal; además calibramos el simulador contra <strong>916 partidas reales de Riot</strong> y evaluamos identidad real con un <strong>control placebo</strong>.
+  </p>`,
+  p2m: `<ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.65;">
+    <li><strong>Problema (20 s):</strong> El emparejador ve cuentas, pero la habilidad es de personas. En AIMA §18.2 esto es incertidumbre de existencia e identidad (<em>sybils</em>).</li>
+    <li><strong>Solución y Cap. 18 (35 s):</strong> Construimos en Python sin dependencias: (a) PPL embebido (<code>ppl.py</code>, §18.4) verificado contra la solución analítica 3/4 de §18.1.2; (b) calificación bayesiana ADF + duelos de línea con filtro de Kalman (<code>bayes.py</code>, <code>estadisticas.py</code>); y (c) MCMC de universo abierto (<code>identidad.py</code>) con Dirichlet-multinomial colapsada, <em>canopy</em> (K=10) y algoritmo 8 de Neal.</li>
+    <li><strong>Hallazgos experimentales (45 s):</strong> Con 5 semillas (1000 personas, 40 días): <code>bayes</code> reduce la ubicación de 7,5 a 4,5 partidas frente a <code>elo</code>. Al calibrar contra partidas reales de LAN y NA descubrimos que las estadísticas de línea llevan <strong>4 a 6 veces menos señal de habilidad</strong> que un simulador ingenuo; al reflejarlo (Esc. 4, <code>peso=0,15</code>), la ventaja de <code>bayes+est</code> desaparece, pero la <strong>identidad</strong> mantiene su aporte (4,1 partidas, AUC 0,98).</li>
+    <li><strong>Datos reales y rigor (20 s):</strong> Sobre 596 partidas reales de NA Apex, diseñamos un <strong>control placebo</strong> que mostró 11 % de falsas alarmas (máx. P=0,99) frente a 20 % marcadas (máx. 0,98), probando que en el <em>high elo</em> la concentración del <em>meta</em> diluye la huella de campeones.</li>
+  </ol>`,
+  pHallazgos: `<div class="grid-2" style="gap:10px;">
+    <div class="callout ok" style="margin:0;"><strong>1. Ganancia robusta de Bayes:</strong> Solo cambiar Elo por incertidumbre gaussiana (<code>bayes</code>) baja de ~7,9 a ~4,7 partidas y quita ~1/3 de las partidas desbalanceadas al mismo costo (~2 s).</div>
+    <div class="callout warn" style="margin:0;"><strong>2. El golpe de realidad (Esc. 4):</strong> Calibrar con datos reales reveló que B/S es 4–6× menor. En ese régimen realista, las 5 estadísticas agregadas por partida <strong>dejan de ayudar</strong> (<code>bayes+est</code> = 5,02 vs <code>bayes</code> = 4,66).</div>
+    <div class="callout accent" style="margin:0;"><strong>3. La identidad resiste est. débiles, no el disfraz:</strong> En Esc. 4 mantiene AUC 0,982 y corta a la mitad los smurfs nunca ubicados, pero depende de los campeones (disfraz 0,9 → 0 % dueño correcto).</div>
+    <div class="callout" style="margin:0;"><strong>4. Rigor metodológico:</strong> Corregimos un bug real de irreversibilidad en MH sobre trazas (0,78→0,12), calibramos sin <em>data leakage</em> y usamos control placebo para no sobredimensionar datos reales sin verdad de terreno.</div>
+  </div>`
+};
+
+const DISTRIBUTIONS = [
+  {
+    id: 'normal', name: 'Normal — 𝒩(μ, σ²)', type: 'Continua', groups: ['ppl', 'mundo', 'inferencia'],
+    formula: 'f(x) = (1 / (σ√(2π))) · exp( −(x − μ)² / (2σ²) )',
+    desc: 'Distribución base del modelo de habilidad, del desempeño por partida, de las observaciones de duelos de línea y de la duración de las partidas.',
+    usage: '<strong>Dónde se usa:</strong><br>• <code>ppl.py</code>: clase <code>Normal(mu, sigma)</code>.<br>• <code>mundo.py</code> &amp; <code>modelo.py</code>: Habilidad(p) ~ 𝒩(1500, 350²); Desempeño(c,g) ~ 𝒩(s, 200²); Duración ~ 𝒩(1800, 300²) recortada a [900, 3000]; choque de línea ~ 𝒩(0, 0,15²).<br>• <code>bayes.py</code>: Creencia ADF 𝒩(μ, σ²) + deriva τ²=5² y verosimilitud lineal-gaussiana de duelos.',
+    note: '<strong>Tip de sustentación:</strong> Como la suma de 5 normales independientes es normal, la diferencia de desempeño de dos equipos 5v5 tiene varianza 10β², de ahí el factor √10·β en P(gana A) = Φ((ΣA − ΣB)/(√10·β)).',
+    params: [
+      { key: 'mu', label: 'Media μ', min: 1000, max: 2000, step: 50, val: 1500 },
+      { key: 'sigma', label: 'Desv. σ', min: 80, max: 450, step: 10, val: 350 }
+    ],
+    draw: (ctx, w, h, p) => drawContinuous(ctx, w, h, 400, 2600, x => {
+      const z = (x - p.mu) / p.sigma;
+      return Math.exp(-0.5 * z * z) / (p.sigma * Math.sqrt(2 * Math.PI));
+    }, 'Habilidad / MMR', [p.mu - p.sigma, p.mu, p.mu + p.sigma])
+  },
+  {
+    id: 'bernoulli', name: 'Bernoulli — Bern(p)', type: 'Discreta', groups: ['ppl', 'mundo', 'inferencia'],
+    formula: 'P(X = 1) = p, &nbsp;&nbsp; P(X = 0) = 1 − p',
+    desc: 'Modela decisiones binarias: si una cuenta es secundaria, si un jugador elige su rol principal, si juega en su cuenta smurf o si se disfraza.',
+    usage: '<strong>Dónde se usa:</strong><br>• <code>ppl.py</code>: clase <code>Bernoulli(p)</code>.<br>• <code>modelo.py</code> / <code>identidad.py</code>: Secundaria(c) ~ Bern(π), con π = 0,30 si nivel &lt; 60 (y 0 en identidad.py / 0,02 en modelo.py si nivel ≥ 60).<br>• <code>mundo.py</code>: rol principal (0,85), jugar secundaria (0,60), fuera de pool (0,10), disfraz (0; 0,5; 0,9), resultado ganar/perder.',
+    note: '<strong>Tip de sustentación:</strong> En datos reales (NA Apex), π = 0,30 sirve de referencia: una cuenta con P(sec) ≈ 0,30 significa que la evidencia no movió la previa.',
+    params: [{ key: 'p', label: 'Probabilidad π', min: 0.05, max: 0.95, step: 0.05, val: 0.30 }],
+    draw: (ctx, w, h, p) => drawDiscrete(ctx, w, h, ['Principal (0)', 'Secundaria (1)'], [1 - p.p, p.p], 'Estado de la cuenta')
+  },
+  {
+    id: 'poisson', name: 'Poisson — Pois(λ)', type: 'Discreta', groups: ['ppl', 'mundo'],
+    formula: 'P(X = k) = (λᵏ · e⁻λ) / k!, &nbsp;&nbsp; k = 0, 1, 2, …',
+    desc: 'Modela conteos de eventos por partida (asesinatos K, muertes D, asistencias A) y número de objetos en pruebas de universo abierto.',
+    usage: '<strong>Dónde se usa:</strong><br>• <code>ppl.py</code>: clase <code>Poisson(lam)</code> y función <code>muestrear_poisson(rng, lam)</code>.<br>• <code>mundo.py</code>: K, D y A se muestrean con tasas moduladas exponencialmente por z (duelo de habilidad), w (victoria) y choque de línea.<br>• <code>test_ppl.py</code>: número aleatorio de objetos en pruebas OUPM.',
+    note: '<strong>Detalle brillante de código:</strong> La inversión secuencial estándar falla cuando λ ≈ 745 porque exp(−λ) hace underflow a 0 en float64. Como suma de Poissons es Poisson, <code>ppl.py</code> parte λ en <strong>tramos exactos de λ ≤ 30</strong>.',
+    params: [{ key: 'lam', label: 'Tasa λ (ej. asesinatos)', min: 1, max: 20, step: 0.5, val: 5.5 }],
+    draw: (ctx, w, h, p) => {
+      const maxK = Math.max(15, Math.ceil(p.lam + 4 * Math.sqrt(p.lam)));
+      const labels = [], vals = [];
+      let pk = Math.exp(-p.lam);
+      for (let k = 0; k <= maxK; k++) {
+        labels.push(String(k));
+        vals.push(pk);
+        pk *= p.lam / (k + 1);
+      }
+      drawDiscrete(ctx, w, h, labels, vals, 'Conteo k (K, D o A por partida)');
+    }
+  },
+  {
+    id: 'gamma', name: 'Gamma — Γ(k, θ)', type: 'Continua', groups: ['ppl', 'mundo'],
+    formula: 'f(x) = (x^(k−1) · e^(−x/θ)) / (Γ(k) · θᵏ), &nbsp;&nbsp; x &gt; 0',
+    desc: 'Modela variables positivas asimétricas: la actividad diaria heterogénea de cada persona, el nivel de cuenta principal y los pesos internos del pool de campeones.',
+    usage: '<strong>Dónde se usa:</strong><br>• <code>ppl.py</code>: clase <code>Gamma(forma, escala)</code>.<br>• <code>mundo.py</code>: actividad ~ Γ(2,0, partidas_por_dia/2) (media = 2,0); nivel principal = 30 + int(Γ(2,0, 120)); pesos del pool de campeones ~ Γ(1,0, 1,0) (equivalente a Dirichlet(1,…,1) al normalizar).',
+    note: '<strong>Tip de sustentación:</strong> Usar Γ(2, media/2) hace que unos jugadores jueguen mucho y otros poco, generando una distribución realista de partidas vistas por cuenta.',
+    params: [
+      { key: 'k', label: 'Forma k', min: 1, max: 6, step: 0.5, val: 2 },
+      { key: 'th', label: 'Escala θ', min: 0.4, max: 3, step: 0.2, val: 1.0 }
+    ],
+    draw: (ctx, w, h, p) => {
+      const g = gammaFn(p.k);
+      const maxX = Math.max(8, p.k * p.th + 4 * Math.sqrt(p.k) * p.th);
+      drawContinuous(ctx, w, h, 0.01, maxX, x => Math.pow(x, p.k - 1) * Math.exp(-x / p.th) / (g * Math.pow(p.th, p.k)), 'Actividad (partidas/día)', [p.k * p.th]);
+    }
+  },
+  {
+    id: 'dirichlet', name: 'Dirichlet / Dirichlet-Multinomial Colapsada', type: 'Multivariada / Compuesta', groups: ['inferencia'],
+    formula: 'P(n | α) = [Γ(Kα) / Γ(N + Kα)] · ∏_j [Γ(n_j + α) / Γ(α)]',
+    desc: 'Previa simétrica Dir(α = 0,05) sobre los 60 campeones de cada persona. Con α ≪ 1 favorece personas especializadas en pocos campeones. En el MCMC se integra analíticamente (colapsada).',
+    usage: '<strong>Dónde se usa:</strong><br>• <code>modelo.py</code> e <code>identidad.py</code>: calcula la log-verosimilitud de los conteos de campeones compartidos al fusionar o separar cuentas usando <code>math.lgamma</code>.',
+    note: '<strong>Por qué α = 0,05:</strong> Un α pequeño concentra la masa en pocos campeones (un <em>pool</em> de 3 a 8 de 60). Al integrarla (colapsada), el MCMC nunca tiene que muestrear 60 frecuencias por persona, acelerando enormemente la convergencia.',
+    params: [{ key: 'alpha', label: 'Concentración α (marginal Beta(α, (K−1)α))', min: 0.05, max: 2.0, step: 0.05, val: 0.05 }],
+    draw: (ctx, w, h, p) => {
+      // Marginal de 1 de 6 campeones destacados o Beta(alpha, 5*alpha) para visualizar dispersión
+      const a = p.alpha, b = Math.max(0.15, 5 * p.alpha);
+      const logB = logGamma(a) + logGamma(b) - logGamma(a + b);
+      drawContinuous(ctx, w, h, 0.015, 0.985, x => {
+        const v = Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - logB);
+        return Math.min(v, 18);
+      }, 'Frecuencia de un campeón en el pool (marginal Beta)');
+    }
+  },
+  {
+    id: 'vonmises', name: 'von Mises (Horario Circular)', type: 'Continua circular', groups: ['mundo'],
+    formula: 'w(r) ∝ exp( κ · cos( 2π(r − h) / 12 ) )',
+    desc: 'Modula la probabilidad de entrar a cola según la ronda del día (12 rondas). Modela que cada persona tiene un horario preferido (mañana, tarde, noche) de forma periódica.',
+    usage: '<strong>Dónde se usa:</strong><br>• <code>mundo.py</code> (<code>_peso_horario</code>): <code>concentracion_horario</code> κ = 1,5, normalizado sobre las 12 rondas por suma directa (análogo discreto a la función de Bessel I₀).',
+    note: '<strong>Tip de sustentación:</strong> Si κ = 0 el jugador juega a cualquier hora con igual probabilidad; con κ = 1,5 concentra sus sesiones alrededor de su horario preferido h.',
+    params: [
+      { key: 'kappa', label: 'Concentración κ', min: 0, max: 4, step: 0.25, val: 1.5 },
+      { key: 'h', label: 'Ronda preferida h', min: 0, max: 11, step: 1, val: 6 }
+    ],
+    draw: (ctx, w, h, p) => {
+      const labels = [], raw = [];
+      for (let r = 0; r < 12; r++) {
+        labels.push('R' + r);
+        raw.push(Math.exp(p.kappa * Math.cos(2 * Math.PI * (r - p.h) / 12)));
+      }
+      const s = raw.reduce((a, b) => a + b, 0);
+      drawDiscrete(ctx, w, h, labels, raw.map(v => v / s), 'Ronda del día (0–11)');
+    }
+  },
+  {
+    id: 'lognormal', name: 'Log-Normal — exp(𝒩(0, s²))', type: 'Continua positiva', groups: ['mundo'],
+    formula: 'Y = exp(choque + ε), &nbsp;&nbsp; ε ~ 𝒩(0, 0,08²), &nbsp; choque ~ 𝒩(0, 0,15²)',
+    desc: 'Ruido multiplicativo para estadísticas continuas positivas por minuto (oro, súbditos/cs, daño y visión), evitando valores negativos.',
+    usage: '<strong>Dónde se usa:</strong><br>• <code>mundo.py</code> (<code>_estadisticas</code>): <code>ruido = exp(choque + gauss(0, 0.08))</code>. Como el <code>choque</code> de línea (0,15) es común a las 4 métricas de ese duelo, no se cancela al promediar rasgos.',
+    note: '<strong>Por qué se aplica log1p en <code>estadisticas.py</code>:</strong> Al tomar logaritmo de las estadísticas por minuto, el ruido multiplicativo log-normal se vuelve aditivo gaussiano, justificando la regresión lineal y el filtro de Kalman.',
+    params: [{ key: 'sd', label: 'Desv. log-ruido σ_tot', min: 0.05, max: 0.50, step: 0.05, val: 0.17 }],
+    draw: (ctx, w, h, p) => drawContinuous(ctx, w, h, 0.3, 2.2, x => {
+      const l = Math.log(x);
+      return Math.exp(-0.5 * (l / p.sd) ** 2) / (x * p.sd * Math.sqrt(2 * Math.PI));
+    }, 'Factor multiplicativo de ruido', [1.0])
+  },
+  {
+    id: 'logistica', name: 'Función Logística / Sigmoide', type: 'Probabilidad condicional', groups: ['mundo', 'inferencia'],
+    formula: 'p(s) = 1 / ( 1 + exp( −k · (s − μ) / σ ) )',
+    desc: 'Modela tanto la propensión a abrir cuenta smurf según la habilidad como la probabilidad de victoria en la línea base de Elo.',
+    usage: '<strong>Dónde se usa:</strong><br>• <code>mundo.py</code> (<code>abrir_smurfs</code>): pendiente <code>inclinacion_smurf</code> = 3,0 (jugadores de mayor habilidad tienen mucha mayor probabilidad de smurfear).<br>• <code>calificacion.py</code> (Elo): E_A = 1 / (1 + 10^((R_B − R_A)/400)).',
+    note: '<strong>Intuición:</strong> Con inclinación 3,0, un jugador +1σ sobre la media tiene peso ~0,95 frente a ~0,05 de uno −1σ; refleja que en la práctica los smurfs vienen de la parte alta de la escalera.',
+    params: [{ key: 'k', label: 'Inclinación k (en σ)', min: 0, max: 5, step: 0.5, val: 3.0 }],
+    draw: (ctx, w, h, p) => drawContinuous(ctx, w, h, -3, 3, z => 1 / (1 + Math.exp(-p.k * z)), 'Habilidad estandarizada (s − μ) / σ', [0])
+  },
+  {
+    id: 'categorica', name: 'Categórica — Cat(w₁,…,w_K)', type: 'Discreta', groups: ['ppl', 'mundo', 'inferencia'],
+    formula: 'P(X = v_i) = w_i / ∑_j w_j',
+    desc: 'Elige entre opciones discretas con pesos arbitrarios: campeón del pool, rol de la partida y muestreo de Gibbs del dueño candidato en el MCMC.',
+    usage: '<strong>Dónde se usa:</strong><br>• <code>ppl.py</code>: clase <code>Categorica(pesos, valores)</code>.<br>• <code>mundo.py</code>: elección de campeón según <code>pesos_pool</code>, y selección ponderada sin reemplazo de smurfs.<br>• <code>identidad.py</code>: paso de Gibbs sobre los K=10 vecinos del canopy + opción persona nueva (con <em>log-sum-exp</em> estable).',
+    note: '<strong>Estabilidad numérica:</strong> En el paso de Gibbs de <code>identidad.py</code>, las log-probabilidades se normalizan restando el máximo antes de aplicar <code>exp</code> (truco <em>log-sum-exp</em>) para evitar underflow.',
+    params: [{ key: 'conc', label: 'Dominancia del campeón principal', min: 1, max: 6, step: 0.5, val: 3 }],
+    draw: (ctx, w, h, p) => {
+      const raw = [p.conc, 1.8, 1.2, 0.8, 0.5, 0.3];
+      const s = raw.reduce((a, b) => a + b, 0);
+      drawDiscrete(ctx, w, h, ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'], raw.map(v => v / s), 'Campeones en el pool del jugador');
+    }
+  },
+  {
+    id: 'unif_int', name: 'Uniforme Entera — U{a,…,b}', type: 'Discreta', groups: ['ppl', 'mundo'],
+    formula: 'P(X = k) = 1 / (b − a + 1), &nbsp;&nbsp; k ∈ {a,…,b}',
+    desc: 'Asigna igual probabilidad a un rango de enteros: dueño a priori entre personas existentes, tamaño del pool, nivel inicial del smurf y campeón aleatorio/disfraz.',
+    usage: '<strong>Dónde se usa:</strong><br>• <code>ppl.py</code>: clase <code>UniformeEntera(a, b)</code>.<br>• <code>modelo.py</code>: <code>Dueño(c) ~ Uniforme(personas existentes)</code>.<br>• <code>mundo.py</code>: tamaño del pool ∈ {3..8}, nivel inicial del smurf ∈ {30..45}, campeón fuera de pool o con disfraz ∈ {1..60}, rol inicial entre los 5 roles.',
+    note: '<strong>Por qué nivel smurf en [30, 45]:</strong> Queda por debajo de <code>umbral_nivel = 60</code> (nivel mínimo para ranked en LoL es 30), así entra como candidata al MCMC de identidad.',
+    params: [{ key: 'n', label: 'Número de opciones (b − a + 1)', min: 2, max: 16, step: 1, val: 6 }],
+    draw: (ctx, w, h, p) => {
+      const labels = Array.from({ length: p.n }, (_, i) => String(i + 1));
+      const vals = Array(p.n).fill(1 / p.n);
+      drawDiscrete(ctx, w, h, labels, vals, 'Opción discreta k');
+    }
+  },
+  {
+    id: 'unif_cont', name: 'Uniforme Continua — U(a, b)', type: 'Continua', groups: ['mundo', 'inferencia'],
+    formula: 'f(x) = 1 / (b − a), &nbsp;&nbsp; x ∈ [a, b]',
+    desc: 'Asigna el horario preferido de cada persona a lo largo del día y provee los números U(0,1) para aceptación de Metropolis-Hastings e inversión de Poisson.',
+    usage: '<strong>Dónde se usa:</strong><br>• <code>mundo.py</code>: <code>horario = rng.uniform(0, 12)</code>.<br>• <code>ppl.py</code> &amp; <code>identidad.py</code>: criterio de aceptación <code>log(u) &lt; log_alpha</code> en Metropolis-Hastings y muestreo por inversión secuencial.',
+    note: '<strong>Tip:</strong> Toda la aleatoriedad del proyecto usa instancias aisladas <code>random.Random(semilla)</code> para garantizar reproducibilidad exacta.',
+    params: [{ key: 'b', label: 'Límite superior b (rondas/día)', min: 4, max: 24, step: 2, val: 12 }],
+    draw: (ctx, w, h, p) => drawContinuous(ctx, w, h, 0, p.b, () => 1 / p.b, 'Horario preferido (ronda continua)')
+  },
+  {
+    id: 'tstudent', name: 't de Student (Intervalos de Confianza 95 %)', type: 'Continua (Análisis)', groups: ['inferencia'],
+    formula: 'X̄(n) ± t_{n−1, 1−α/2} · S(n) / √n',
+    desc: 'Usada en el análisis estadístico del entregable f (siguiendo Zárate et al., 2021) para construir intervalos de confianza al 95 % sobre las n = 5 réplicas independientes por escenario.',
+    usage: '<strong>Dónde se usa:</strong><br>• <code>entregables/f-experimentacion/experimentacion.md</code> (§1.1 y análisis de cada escenario): con n = 5 semillas independientes (4 gl), t_{4, 0.975} = <strong>2,776</strong>. En el único caso con n = 4 (Esc. 3 disfraz 0,5 donde semilla 4 marcó 0 cuentas), t_{3, 0.975} = <strong>3,182</strong>.',
+    note: '<strong>Por qué réplicas independientes y no promediar partidas internas:</strong> Las partidas dentro de una misma simulación están autocorrelacionadas; el método de réplicas independientes de simulaciones terminales garantiza observaciones i.i.d. entre semillas.',
+    params: [{ key: 'df', label: 'Grados de libertad (n − 1)', min: 2, max: 15, step: 1, val: 4 }],
+    draw: (ctx, w, h, p) => {
+      const df = p.df;
+      const c = Math.exp(logGamma((df + 1) / 2) - logGamma(df / 2)) / Math.sqrt(df * Math.PI);
+      drawContinuous(ctx, w, h, -4.5, 4.5, t => c * Math.pow(1 + t * t / df, -(df + 1) / 2), 'Estadístico t (colas más pesadas que 𝒩(0,1))', [-2.776, 0, 2.776]);
+    }
+  }
+];
+
+const ESC2_DATA = [
+  { s: 'elo', ubicar: [7.54, 1.32], med: [4.5, 2.1], nunca: [12.2, 4.8], desbAntes: [239.8, 29.4], fracSmurf: [46.1, 2.5], spearman: [0.871, 0.011], tiempo: [2.1, 0.1] },
+  { s: 'elo-k64', ubicar: [6.02, 1.24], med: [3.3, 1.2], nunca: [9.8, 0.8], desbAntes: [198.6, 37.0], fracSmurf: [44.0, 1.6], spearman: [0.881, 0.010], tiempo: [2.0, 0.1] },
+  { s: 'bayes', ubicar: [4.50, 0.59], med: [2.0, 0.7], nunca: [7.6, 3.6], desbAntes: [155.0, 29.1], fracSmurf: [42.9, 4.2], spearman: [0.895, 0.008], tiempo: [2.0, 0.1] },
+  { s: 'bayes+id', ubicar: [4.11, 0.71], med: [1.9, 0.7], nunca: [4.2, 1.3], desbAntes: [136.0, 21.3], fracSmurf: [40.2, 3.2], spearman: [0.899, 0.012], tiempo: [23.1, 2.6] },
+  { s: 'bayes+est', ubicar: [2.78, 0.31], med: [1.6, 0.5], nunca: [4.0, 1.0], desbAntes: [56.6, 5.1], fracSmurf: [13.7, 2.1], spearman: [0.975, 0.002], tiempo: [2.1, 0.1] },
+  { s: 'bayes+est+id', ubicar: [2.45, 0.42], med: [1.2, 0.4], nunca: [1.6, 0.9], desbAntes: [53.6, 6.0], fracSmurf: [13.4, 3.0], spearman: [0.978, 0.002], tiempo: [41.0, 4.4] }
+];
+const ESC4_DATA = [
+  { s: 'elo', ubicar: [7.88, 0.52], med: [5.3, 1.2], nunca: [17.2, 2.0], desbAntes: [248.8, 11.4], fracSmurf: [47.8, 3.7], spearman: [0.870, 0.009], tiempo: [2.5, 1.1] },
+  { s: 'elo-k64', ubicar: [6.56, 0.97], med: [3.9, 1.4], nunca: [9.8, 2.2], desbAntes: [207.2, 27.6], fracSmurf: [45.1, 2.6], spearman: [0.880, 0.012], tiempo: [2.3, 0.7] },
+  { s: 'bayes', ubicar: [4.66, 0.28], med: [2.6, 1.1], nunca: [6.0, 1.6], desbAntes: [152.8, 17.1], fracSmurf: [41.3, 4.1], spearman: [0.900, 0.016], tiempo: [2.4, 0.9] },
+  { s: 'bayes+id', ubicar: [4.15, 0.59], med: [2.3, 0.7], nunca: [4.4, 3.5], desbAntes: [133.6, 24.4], fracSmurf: [40.3, 4.9], spearman: [0.900, 0.011], tiempo: [22.3, 2.3] },
+  { s: 'bayes+est', ubicar: [5.02, 0.70], med: [2.7, 0.4], nunca: [8.2, 3.1], desbAntes: [154.8, 21.0], fracSmurf: [39.6, 5.5], spearman: [0.909, 0.007], tiempo: [4.5, 0.1] },
+  { s: 'bayes+est+id', ubicar: [4.08, 0.72], med: [2.9, 0.9], nunca: [4.4, 1.8], desbAntes: [129.2, 24.1], fracSmurf: [38.4, 3.9], spearman: [0.909, 0.010], tiempo: [41.6, 1.4] }
+];
+
+const METRIC_META = {
+  ubicar: { label: 'Partidas hasta ubicar un smurf (media ± DE)', max: 10, dec: 2, insight: '<strong>Lectura clave:</strong> En Esc. 2 (azul), <code>bayes+est</code> brilla (2,78 partidas). En Esc. 4 realista (naranja), <code>bayes+est</code> sube a 5,02 (peor que <code>bayes</code> solo: 4,66), mientras que <code>bayes+id</code> (4,15) y <code>bayes+est+id</code> (4,08) conservan una ventaja clara sobre <code>elo</code> (7,88).' },
+  nunca: { label: 'Smurfs nunca ubicados (de ~60, media ± DE)', max: 22, dec: 1, insight: '<strong>Lectura clave:</strong> La identidad recorta drásticamente la cola de smurfs que nunca se ubican por victorias/derrotas puras: en Esc. 4 baja de 8,2 (<code>bayes+est</code>) y 6,0 (<code>bayes</code>) a <strong>4,4</strong> (y en Esc. 2 hasta <strong>1,6</strong>).' },
+  desbAntes: { label: 'Partidas desbalanceadas causadas antes de ubicar (media ± DE)', max: 300, dec: 1, insight: '<strong>Lectura clave:</strong> Mide el daño acumulado a los demás jugadores. Solo pasar de <code>elo</code> a <code>bayes</code> elimina ~95 partidas desbalanceadas (de 249 a 153). Con identidad baja aún más a 129 en Esc. 4 (y 54 en Esc. 2).' },
+  fracSmurf: { label: 'Fracción de partidas desbalanceadas con smurf (%)', max: 58, dec: 1, insight: '<strong>Lectura clave:</strong> Con estadísticas fuertes (Esc. 2), <code>bayes+est</code> desploma las partidas desbalanceadas con smurf de 46,1 % a 13,7 %. Con estadísticas débiles (Esc. 4), cae moderadamente a 38,4–39,6 %.' },
+  spearman: { label: 'Correlación de Spearman en cuentas principales', max: 1.05, dec: 3, insight: '<strong>Lectura clave:</strong> Mide qué tan bien se recupera el orden real de habilidades de las cuentas principales (≥10 partidas). En Esc. 4, <code>bayes+est</code> baja de 0,975 a 0,909 (apenas +0,009 sobre <code>bayes</code>).' },
+  tiempo: { label: 'Tiempo de ejecución por simulación de 40 días (segundos)', max: 50, dec: 1, insight: '<strong>Compromiso computacional:</strong> <code>elo</code> y <code>bayes</code> tardan ~2 s. Correr el MCMC de identidad cada 2 días sube a ~23 s (<code>bayes+id</code>) y ~41 s (<code>bayes+est+id</code>) en Python puro.' }
+};
+
+const FIGURES = [
+  {
+    src: '../codigo/resultados/figuras/6-convergencia-motor.png',
+    title: 'Fig. 1 (f) / Archivo 6: Convergencia del motor probabilístico',
+    desc: '4 cadenas de MH de un sitio sobre trazas y 4 corridas de ponderación por verosimilitud en el ejemplo de AIMA §18.1.2.',
+    pitch: '<strong>Cómo explicarla en 15 s:</strong> Valida que nuestro motor PPL escrito desde cero (<code>ppl.py</code>) converge a la solución analítica exacta P(A mejor | A ganó) = 3/4 = 0,75 desde ~4 000 muestras (media MH: 0,751; LW: 0,749).'
+  },
+  {
+    src: '../codigo/resultados/figuras/8-probabilidad-real-de-ganar.png',
+    title: 'Fig. 2 (f) / Archivo 8: Probabilidad real de ganar (Escenario 1)',
+    desc: 'Distribución de P(gana A) real en las partidas del Escenario 1 (sin smurfs). Zonas grises = desbalanceadas.',
+    pitch: '<strong>Cómo explicarla en 15 s:</strong> Mientras Elo deja una distribución casi plana (50,7 % desbalanceadas), <code>bayes</code> mejora a 46,4 % y <code>bayes+est</code> con señal fuerte concentra las partidas cerca de 0,50 (19,7 % desbalanceadas).'
+  },
+  {
+    src: '../codigo/resultados/figuras/7-trayectoria-una-cuenta-smurf.png',
+    title: 'Fig. 3 (f) / Archivo 7: Trayectoria de una cuenta smurf (64 partidas)',
+    desc: 'Una misma secundaria (habilidad real 2051, percentil 93,4) sobre las mismas 64 partidas armadas por Elo, vista por Elo, Bayes y Bayes+est.',
+    pitch: '<strong>Cómo explicarla en 15 s:</strong> El smurf pierde 4 de sus primeras 6 por azar de equipo. Elo y Bayes lo hunden al percentil ~33 y tardan 15–17 partidas en subirlo; <code>bayes+est</code> ve que gana su línea y en la partida 3 ya está en percentil 94,3.'
+  },
+  {
+    src: '../codigo/resultados/figuras/4-roc-identidad.png',
+    title: 'Fig. 4 (f) / Archivo 4: Curvas ROC de P(secundaria) (Esc. 3 y 4)',
+    desc: 'Eje X en escala logarítmica (falsos positivos) vs eje Y (verdaderos positivos), comparando disfraz 0; 0,5; 0,9 y Esc. 4.',
+    pitch: '<strong>Cómo explicarla en 15 s:</strong> Toda la separación ocurre bajo 1 % de falsas alarmas: sin disfraz atrapa ~80 % de smurfs (AUC 0,98) incluso con estadísticas débiles. El tramo recto final son las cuentas nivel ≥ 60 con P = 0 por previa.'
+  },
+  {
+    src: '../codigo/resultados/figuras/3-calibracion-simulador-vs-real.png',
+    title: 'Fig. 5 (f) / Archivo 3: Calibración Simulador vs. Datos Reales (B/S vs C/S)',
+    desc: 'Señal de habilidad (B/S) vs señal de victoria (C/S) por rol en LAN, NA Apex, simulador original y simulador ajustado (0,15).',
+    pitch: '<strong>Cómo explicarla en 15 s:</strong> Esta figura justifica el Escenario 4: los puntos reales de LAN y NA tienen B/S 4–6× menor (0,04–0,11) manteniendo C/S alto. Ajustar <code>peso_habilidad = 0,15</code> coloca el simulador encima de los datos reales.'
+  },
+  {
+    src: '../codigo/resultados/figuras/1-ubicacion-smurfs.png',
+    title: 'Fig. 6 (f) / Archivo 1: Fracción de smurfs ubicados partida a partida',
+    desc: 'Panel izquierdo: Escenario 2 (estadísticas fuertes). Panel derecho: Escenario 4 (estadísticas débiles 0,15).',
+    pitch: '<strong>Cómo explicarla en 15 s:</strong> Comparación directa de ambos mundos: en Esc. 4 <code>bayes+est</code> se desploma al nivel de <code>bayes</code>, mientras las curvas con identidad (marcador redondo) se despegan a partir de la partida 5 (86 % en partida 10).'
+  },
+  {
+    src: '../codigo/resultados/figuras/2-sistemas-escenarios-2-y-4.png',
+    title: 'Fig. 7 (f) / Archivo 2: Barras comparativas de los 6 sistemas (Esc. 2 vs 4)',
+    desc: 'Media ± DE en partidas hasta ubicar, smurfs nunca ubicados y partidas desbalanceadas antes de ubicarlos.',
+    pitch: '<strong>Cómo explicarla en 15 s:</strong> Resumen visual del proyecto: la brecha azul vs naranja en <code>bayes+est</code> muestra su fragilidad a estadísticas ruidosas, mientras <code>bayes</code> e identidad conservan su ganancia.'
+  },
+  {
+    src: '../codigo/resultados/figuras/5-identidad-real-vs-placebo.png',
+    title: 'Fig. 8 (f) / Archivo 5: Datos reales NA Apex vs. Control Placebo',
+    desc: 'Histogramas superpuestos de P(secundaria) de las 44 candidatas reales (nivel < 60) y 132 cuentas placebo (nivel ≥ 100 disfrazadas como nivel 1).',
+    pitch: '<strong>Cómo explicarla en 15 s:</strong> Sin placebo, una cuenta real con P=0,98 parecería smurf confirmado. El placebo alcanza P=0,99 y 11 % de falsas alarmas (vs 20 % reales), probando que en <em>high elo</em> el <em>meta</em> compartido confunde la huella.'
+  }
+];
+
+const DIAGRAMS = [
+  { src: '../entregables/c-diseno/diagramas/01-arquitectura.png', title: 'Diagrama 1: Arquitectura general (bloques)', desc: 'Las 4 etapas: Fuentes (simulador + Riot API) → SQLite común → Inferencia → Métricas y figuras.', pitch: '<strong>Idea central:</strong> Exactamente el mismo código de inferencia corre sobre datos simulados y reales gracias al esquema SQLite compartido.' },
+  { src: '../entregables/c-diseno/diagramas/02-modelo-generativo.png', title: 'Diagrama 2: Modelo generativo de universo abierto', desc: 'Red probabilística con placas por cuenta, persona (número desconocido) y partida + restricción dura.', pitch: '<strong>Idea central:</strong> Muestra visualmente la incertidumbre de número (#Personas) y de identidad (Dueño(c)) de AIMA §18.2.' },
+  { src: '../entregables/c-diseno/diagramas/03-clases-calificacion.png', title: 'Diagrama 3: Clases de calificación y simulación (UML)', desc: 'Interfaz Sistema implementada por Elo, Bayesiano y BayesianoConIdentidad + Mundo, Emparejador y Simulador.', pitch: '<strong>Idea central:</strong> Polimorfismo limpio: el simulador y el emparejador solo hablan con la interfaz <code>Sistema</code>.' },
+  { src: '../entregables/c-diseno/diagramas/04-clases-ppl.png', title: 'Diagrama 4: Clases del motor probabilístico (UML)', desc: 'Jerarquía de Distribucion (6 distribuciones), Traza, Contexto y algoritmos LW y MH en ppl.py.', pitch: '<strong>Idea central:</strong> Un PPL embebido completo en 262 líneas de Python puro sin librerías externas.' },
+  { src: '../entregables/c-diseno/diagramas/05-secuencia-ronda.png', title: 'Diagrama 5: Secuencia de una ronda de simulación (UML)', desc: 'Interacción Mundo → Emparejador → Sistema.prob_gana_a → Mundo.jugar → Sistema.actualizar → SQLite.', pitch: '<strong>Idea central:</strong> Ciclo cerrado: la calificación afecta cómo se arman las siguientes partidas, exactamente como en un servidor real.' },
+  { src: '../entregables/c-diseno/diagramas/06-flujo-mh-trazas.png', title: 'Diagrama 6: Flujo de Lightweight MH sobre trazas', desc: 'Selección de sitio, re-ejecución con reutilización, chequeo de irreversibilidad y razón de aceptación.', pitch: '<strong>Idea central:</strong> Incluye la rama explícita de rechazo de trazas irreversibles que preserva el balance detallado.' },
+  { src: '../entregables/c-diseno/diagramas/07-flujo-barrido-identidad.png', title: 'Diagrama 7: Flujo de un barrido MCMC de identidad', desc: 'Metropolis para habilidades + Gibbs con canopy (K=10), restricción dura, Dirichlet colapsada y Neal 8 (m=3).', pitch: '<strong>Idea central:</strong> Explica por qué el MCMC escala a 1060 cuentas en segundos usando Python puro.' },
+  { src: '../entregables/c-diseno/diagramas/08-modelo-datos.png', title: 'Diagrama 8: Modelo entidad-relación SQLite', desc: 'Tablas comunes (partidas, participantes), de simulación (verdad_*, calificaciones, config) y reales (rangos).', pitch: '<strong>Idea central:</strong> Separación clara entre observaciones (visibles al sistema) y verdad de terreno (solo usada por metricas.py).' }
+];
+
+const MODULES = [
+  { f: 'smurfs/ppl.py', l: 262, g: 'lib', r: 'Motor probabilístico (§18.4): sample/observe/factor, 6 distribuciones, trazas, LW y Lightweight MH con chequeo de irreversibilidad.' },
+  { f: 'smurfs/modelo.py', l: 82, g: 'lib', r: 'Modelo generativo de universo abierto escrito en ppl.py (definición de libro para mundos pequeños).' },
+  { f: 'smurfs/mundo.py', l: 222, g: 'lib', r: 'Generador rápido del mundo: personas, cuentas, aparición logística de smurfs día 15, partidas 5v5 y estadísticas.' },
+  { f: 'smurfs/simulador.py', l: 98, g: 'lib', r: 'Bucle temporal por días/rondas: cola → emparejador → partida → sistema → SQLite.' },
+  { f: 'smurfs/emparejamiento.py', l: 97, g: 'lib', r: 'Emparejador por 5 roles: ancla, bisección en ventana expansiva (100+75/ronda, máx. 6) y óptimo entre 32 repartos.' },
+  { f: 'smurfs/calificacion.py', l: 46, g: 'lib', r: 'Interfaz Sistema + Elo por equipos (K=32) y elo-k64 (K=64 en 10 primeras partidas).' },
+  { f: 'smurfs/bayes.py', l: 119, g: 'lib', r: 'Calificación bayesiana en línea: ADF tipo TrueSkill (§18.1.2) + actualización de Kalman para duelos (§14.4).' },
+  { f: 'smurfs/estadisticas.py', l: 123, g: 'lib', r: '5 rasgos logarítmicos, duelos contra rival de rol, mínimos cuadrados con eliminación gaussiana + cresta 10⁻⁶, B/S y C/S.' },
+  { f: 'smurfs/identidad.py', l: 352, g: 'lib', r: 'MCMC de identidad: Metropolis habilidad + Gibbs con canopy (K=10), Dirichlet-multinomial colapsada, Neal 8 (m=3) y BayesianoConIdentidad.' },
+  { f: 'smurfs/metricas.py', l: 140, g: 'lib', r: 'Spearman, Brier, partidas hasta ubicar (tolerancia percentil 0,10), nunca ubicadas, AUC Mann-Whitney, precisión y exhaustividad.' },
+  { f: 'smurfs/riot.py', l: 212, g: 'lib', r: 'Cliente HTTP Riot API (Account-V1, Match-V5, League-V4), rate limiter persistido en disco (12/s, 90/2min), retries.' },
+  { f: 'smurfs/datos.py', l: 115, g: 'lib', r: 'Esquema SQLite común e ingesta anonimizada sha256(sal + puuid)[:12].' },
+  { f: 'smurfs/reales.py', l: 43, g: 'lib', r: 'Conversión de rango público (tier/división/LP) a escala de habilidad (Oro IV = 1500) para calibración y arranque.' },
+  { f: 'simular.py', l: 82, g: 'cli', r: 'CLI para correr una escalera simulada e imprimir métricas JSON (~2 s sin identidad, 20–40 s con identidad).' },
+  { f: 'escenarios.py', l: 168, g: 'cli', r: 'Orquesta escenarios 1 a 4 en semillas 1–5 y genera resultados/escenario-*.csv y resumen.md.' },
+  { f: 'descargar.py', l: 147, g: 'cli', r: 'Descarga partidas Solo/Dúo (cola 420) desde cuenta semilla o escalera apex + rangos públicos.' },
+  { f: 'identidad_real.py', l: 199, g: 'cli', r: 'Ejecuta 3 cadenas MCMC (200+400) sobre na1-apex.db junto con 3 sorteos placebo.' },
+  { f: 'exportar_figuras.py', l: 268, g: 'cli', r: 'Calcula en Python puro los CSV de las 8 figuras en resultados/figuras/.' },
+  { f: 'graficar.py', l: 328, g: 'cli', r: 'Único archivo que importa matplotlib (autorizado el 2 dic); dibuja los CSV en PNG y PDF.' },
+  { f: 'pruebas/test_*.py (8 archivos)', l: 682, g: 'test', r: '54 pruebas unitarias y de integración (unittest, ~15 s, sin red; pasan en Python 3.9–3.14).' }
+];
+
+const QA_DATA = [
+  {
+    id: 'q1', cat: 'aima', diff: 'Básica',
+    q: '¿Por qué este problema necesita un modelo de universo abierto (AIMA §18.2) y no basta una red bayesiana normal o un RPM?',
+    short: 'Porque en una red bayesiana el conjunto de variables es fijo y en un RPM se asumen nombres únicos (cada cuenta = una persona distinta); aquí desconocemos cuántas personas reales existen y de quién es cada cuenta.',
+    detail: 'Una red bayesiana fija no puede crear o fusionar nodos <code>Habilidad(persona)</code> dinámicamente. Un RPM (§18.1) asume <em>unique names</em> y dominio cerrado: dos cuentas distintas tendrían dos habilidades independientes. Un <strong>OUPM (§18.2)</strong> introduce incertidumbre de existencia (<code>#Personas</code> desconocido) e incertidumbre de identidad (función de origen <code>Dueño(cuenta)</code>), exactamente como el ejemplo de <em>sybils</em> en sistemas de reputación de AIMA (p. 648).'
+  },
+  {
+    id: 'q2', cat: 'aima', diff: 'Básica',
+    q: '¿Cómo garantizan que al menos el 50 % de la solución pertenece al Capítulo 18 de AIMA?',
+    short: 'Todo el núcleo de modelado e inferencia cubre las 4 secciones del capítulo: §18.1 (calificación bayesiana por roles), §18.2 (universo abierto/sybils), §18.3 (asociación de datos) y §18.4 (PPL propio con MH sobre trazas).',
+    detail: 'El proyecto no solo usa TrueSkill (§18.1.2): implementa un lenguaje probabilístico embebido desde cero (<code>ppl.py</code>, §18.4) con ponderación por verosimilitud y Lightweight MH sobre trazas (§18.4.5), formula el modelo en ese PPL (<code>modelo.py</code>), realiza asociación de datos con restricción de no co-ocurrencia (§18.3) y corre MCMC con movimientos estructurales sobre mundos posibles (§18.2.2) en <code>identidad.py</code>.'
+  },
+  {
+    id: 'q3', cat: 'aima', diff: 'Difícil',
+    q: '¿Por qué implementaron el modelo dos veces (modelo.py en ppl.py y luego mundo.py / identidad.py)?',
+    short: 'modelo.py es la especificación "de libro" ejecutable en el PPL genérico (§18.4) para mundos pequeños y verificación exacta; identidad.py implementa el mismo modelo con actualizaciones locales para escalar a 1060 cuentas.',
+    detail: 'En Lightweight MH sobre trazas (<code>ppl.py</code>), cada propuesta vuelve a ejecutar el programa generativo completo, lo cual tiene costo O(total de partidas) por paso y es ideal para validar en mundos de 6–10 cuentas. En <code>identidad.py</code>, al cambiar la habilidad o dueño de una cuenta, solo se recalcula la verosimilitud en las partidas de esa cuenta/persona y se usa <em>canopy blocking</em> + Dirichlet colapsada, logrando correr en ~8 s en Python puro.'
+  },
+  {
+    id: 'q4', cat: 'aima', diff: 'Difícil',
+    q: 'Expliquen el bug de irreversibilidad que encontraron en MH sobre trazas (ppl.py).',
+    short: 'Cuando una propuesta cambia el dominio de otra variable elegida después y obliga a remuestrearla, el salto inverso tiene probabilidad cero, rompiendo el balance detallado y sesgando la posterior (0,78 vs 0,12).',
+    detail: 'En un mundo abierto de juguete enumerado exactamente (<code>test_ppl.py</code>), si se cambia el número de objetos <i>n</i> de 2 a 1, un índice que apuntaba al objeto 2 ya no es válido en <code>UniformeEntera(1, 1)</code>. Si el motor lo remuestrea "en silencio" como si fuera una variable nueva, la cadena puede saltar de <i>n</i>=2 a <i>n</i>=1 pero no volver con el mismo peso de propuesta. Al detectar el reuso fuera de soporte, marcar la traza como <strong>irreversible</strong> y rechazarla, la cadena recupera la distribución exacta (0,12).'
+  },
+  {
+    id: 'q5', cat: 'aima', diff: 'Difícil',
+    q: '¿Qué hace el Algoritmo 8 de Neal (2000) en identidad.py y por qué es necesario?',
+    short: 'Permite muestrear por Gibbs la opción "esta cuenta crea una persona nueva" integrando su habilidad desconocida mediante m = 3 variables auxiliares sorteadas de la previa 𝒩(μ, σ²).',
+    detail: 'Cuando una cuenta secundaria considera separarse y convertirse en una persona nueva, la nueva persona aún no tiene una habilidad asignada, y la verosimilitud de partidas (Φ) no es conjugada con la previa normal, así que no se puede integrar analíticamente. El <strong>Algoritmo 8 de Neal</strong> resuelve esto sorteando <i>m</i> = 3 valores auxiliares de <code>Habilidad ~ 𝒩(μ, σ²)</code> (o reutilizando la habilidad actual si la cuenta ya era única en su persona), evaluando la verosimilitud de cada uno y dándoles peso π/<i>m</i> dentro del paso de Gibbs.'
+  },
+  {
+    id: 'q6', cat: 'aima', diff: 'Media',
+    q: '¿Qué es el bloqueo canopy (K = 10) y cuál es su compromiso (trade-off)?',
+    short: 'Restringe los dueños candidatos de cada cuenta a las K = 10 personas más parecidas en historial de campeones (similitud coseno), pasando de O(N) a O(K) por paso, a costa de perder el dueño real si el smurf se disfraza.',
+    detail: 'Con 1000 personas, evaluar las 1000 opciones en cada paso de Gibbs de cada barrido sería prohibitivo en Python puro. Inspirados en McCallum et al. (2000), precalculamos un <em>canopy</em> de los 10 vecinos más cercanos por coseno de campeones. Esto hizo viable el MCMC en segundos, pero explica el fenómeno del disfraz 0,9: el dueño real sale del top-10.'
+  },
+  {
+    id: 'q7', cat: 'aima', diff: 'Media',
+    q: '¿Por qué usan Dirichlet-multinomial colapsada para los campeones?',
+    short: 'Porque la Dirichlet es conjugada con la multinomial: integrar analíticamente los 60 pesos de campeones por persona elimina 60 000 variables continuas del MCMC y mejora dramáticamente la mezcla.',
+    detail: 'En vez de muestrear el vector θ<sub>p</sub> ∈ Δ<sup>59</sup> de cada persona en cada iteración, calculamos directamente la log-verosimilitud marginal de los conteos de campeones de una persona usando <code>math.lgamma</code> con α = 0,05. Si dos cuentas juegan los mismos campeones, juntar sus conteos da una log-verosimilitud mucho mayor que mantenerlos separados.'
+  },
+  {
+    id: 'q8', cat: 'aima', diff: 'Media',
+    q: '¿Cuál es la diferencia entre ADF (TrueSkill en bayes.py) y MCMC (identidad.py)?',
+    short: 'ADF es inferencia aproximada en línea (O(1) por partida, actualiza una gaussiana tras cada juego); MCMC es inferencia fuera de línea (o por lotes cada 2 días) sobre todo el historial para resolver la estructura de identidades.',
+    detail: 'ADF (<em>Assumed Density Filtering</em>, Minka 2001) proyecta la posterior exacta tras cada partida a la gaussiana más cercana (emparejamiento de momentos) y no puede revisar decisiones pasadas ni cambiar la identidad de cuentas. El MCMC de <code>identidad.py</code> re-evalúa todo el historial conjuntamente, permitiendo vincular cuentas retroactivamente.'
+  },
+  {
+    id: 'q9', cat: 'mate', diff: 'Media',
+    q: '¿Por qué el puntaje de Brier da ~0,249 en TODOS los sistemas del Escenario 1 si bayes+est es mucho mejor?',
+    short: 'Porque el emparejador siempre intenta armar partidas donde P(gana A) del sistema sea ≈ 0,50; y si predices 0,50, el error cuadrático (0,5 − o)² siempre vale 0,25 sin importar quién gane.',
+    detail: 'Es una pregunta clásica. Un Brier ≈ 0,249 confirma que las probabilidades reportadas por el sistema al emparejador no están sesgadas ni sobreconfiadas (si un sistema se creyera muy seguro pero fallara, daría Brier > 0,25). Sin embargo, el balance verdadero solo se mide evaluando <code>P(gana A) real</code> usando las habilidades ocultas del simulador (<code>frac_desbalanceadas</code>: 19,7 % en <code>bayes+est</code> vs 50,7 % en <code>elo</code>).'
+  },
+  {
+    id: 'q10', cat: 'mate', diff: 'Media',
+    q: '¿Por qué miden "partidas hasta ubicar" usando percentiles (tolerancia ±0,10) y no diferencia directa en puntos MMR?',
+    short: 'Porque Elo (escala logística de base 400) y los sistemas bayesianos (escala gaussiana 𝒩(1500, 350²)) no comparten la misma unidad ni dispersión.',
+    detail: 'Una diferencia de 200 puntos en Elo no equivale a 200 puntos en <code>bayes</code>. Comparar el <strong>percentil</strong> de la calificación del smurf (entre todas las cuentas calificadas por ese sistema) contra su <strong>percentil de habilidad real</strong> (con tolerancia 0,10) pone a los 6 sistemas en una regla 100 % justa e invariante a transformaciones monótonas de escala. Por la misma razón usamos la correlación de rangos de <strong>Spearman</strong>.'
+  },
+  {
+    id: 'q11', cat: 'mate', diff: 'Media',
+    q: '¿Qué significan exactamente B/S y C/S en los duelos de línea?',
+    short: 'Son dos relaciones señal-ruido del índice de duelo I: B/S mide cuánto revela el duelo sobre la diferencia de habilidad (fijando quién ganó), y C/S cuánto refleja simplemente haber ganado la partida.',
+    detail: 'En <code>I ~ 𝒩(A₀ + B·(s_i − s_j)/β + C·w, S²)</code>, dividir las pendientes por la desviación residual <i>S</i> adimensionaliza el efecto. En datos reales (LAN y NA), <i>C/S</i> es alto (0,41–0,89) porque ganar genera más oro/daño/KDA; pero <i>B/S</i> es muy pequeño (0,04–0,11), indicando que las 5 estadísticas agregadas al final del juego apenas separan habilidad una vez descontada la victoria.'
+  },
+  {
+    id: 'q12', cat: 'mate', diff: 'Difícil',
+    q: '¿Por qué ajustaron el simulador bajando peso_habilidad a 0,15 en lugar de simplemente subir ruido_linea?',
+    short: 'Porque subir ruido_linea a 1,2 bajaba B/S a 0,06 pero también desplomaba C/S a 0,12, contradiciendo los datos reales donde C/S sigue alto (0,41–0,89).',
+    detail: 'En los datos reales de LAN y NA, las estadísticas siguen fuertemente correlacionadas con ganar (<i>C/S</i> alto) pero débilmente con la habilidad (<i>B/S</i> bajo). Aumentar ruido general destruye ambas correlaciones por igual. Reducir específicamente <code>peso_habilidad</code> de 1,0 a 0,15 reprodujo simultáneamente ambos ejes (<i>B/S</i> = 0,05–0,09 y <i>C/S</i> = 0,51–0,65), como se ve en la Figura 5.'
+  },
+  {
+    id: 'q13', cat: 'mate', diff: 'Media',
+    q: '¿Por qué usan la diferencia contra el rival del mismo rol (duelo de línea) y no las estadísticas crudas del jugador?',
+    short: 'Porque cada rol tiene líneas base muy distintas (un Support hace 1,2 cs/min y un ADC 7,8) y porque casi todas las estadísticas suben cuando tu equipo gana; comparar contra el rival de rol cancela gran parte de esos efectos.',
+    detail: 'Además, en la regresión por mínimos cuadrados recortamos los pesos a <code>a_k = max(0, b_k) / var_k</code> porque en muestras reales pequeñas un coeficiente negativo espurio invertía el signo del índice.'
+  },
+  {
+    id: 'q14', cat: 'mate', diff: 'Media',
+    q: '¿Por qué construyeron intervalos de confianza con n = 5 semillas y t de Student, en vez de usar las ~6 000 partidas de una sola corrida?',
+    short: 'Porque las partidas dentro de una misma corrida están autocorrelacionadas (no son independientes); en simulación terminal (Zárate et al., 2021) se requieren réplicas independientes entre semillas.',
+    detail: 'Cada corrida completa de 40 días (480 rondas) con una semilla distinta produce una única observación independiente <i>X</i><sub><i>i</i></sub>. Con <i>n</i> = 5 réplicas independientes aplicamos <code>X̄ ± t_{4, 0.975} · S / √5</code> (<i>t</i> = 2,776). En Esc. 3 con disfraz 0,5, la semilla 4 no marcó ninguna cuenta, así que precisión y dueño correcto tienen <i>n</i> = 4 (<i>t</i> = 3,182).'
+  },
+  {
+    id: 'q15', cat: 'mate', diff: 'Difícil',
+    q: '¿Cómo muestrearon Poisson y calcularon log Φ(x) desde cero sin problemas numéricos?',
+    short: 'Poisson se muestrea por inversión secuencial en tramos exactos de λ ≤ 30 (evitando underflow de exp(−λ)); para log Φ(x) en colas extremas (x < −8) usamos expansión asintótica de Mills en lugar de math.log(0.0).',
+    detail: 'Si λ = 800, <code>math.exp(-800)</code> da 0.0 en coma flotante y el bucle de inversión secuencial nunca termina; sumar Poissons de λ ≤ 30 es matemáticamente exacto porque la suma de Poissons independientes es Poisson. De forma similar, en <code>bayes.py</code> y <code>identidad.py</code>, cuando un equipo muy débil gana por sorpresa, Φ(−10) ≈ 7×10⁻²⁴ puede redondearse a 0; la aproximación asintótica <code>log Φ(x) ≈ −x²/2 − log(−x√(2π)) + log(1 − 1/x² + 3/x⁴)</code> evita <code>-inf</code> y NaN.'
+  },
+  {
+    id: 'q16', cat: 'resultados', diff: 'Difícil',
+    q: 'En el Escenario 4, ¿por qué bayes+est termina ligeramente PEOR que bayes solo (5,02 vs 4,66 partidas y 8,2 vs 6,0 nunca ubicadas)?',
+    short: 'Porque con señal casi nula (B/S ≈ 0,07), cada actualización de Kalman igual contrae ligeramente la varianza σ² de la cuenta, reduciendo el tamaño de paso de las victorias posteriores.',
+    detail: 'En una actualización de Kalman, <code>σ² ← σ²(1 − h·K)</code> siempre encoge la incertidumbre aunque el ruido de la observación sea alto. Cuando las estadísticas casi no aportan información de habilidad, esa pequeña contracción prematura de σ² vuelve a la cuenta un poco menos reactiva a las victorias/derrotas reales. Aun así, sus IC al 95 % se solapan (<code>bayes+est</code> [4,15; 5,88] vs <code>bayes</code> [4,31; 5,01]).'
+  },
+  {
+    id: 'q17', cat: 'resultados', diff: 'Difícil',
+    q: 'En el Escenario 3, ¿por qué al subir el disfraz de 0,5 a 0,9 el AUC SUBE (0,732 → 0,798) y la exhaustividad SUBE (10,7 % → 30,8 %), pero los dueños correctos caen a 0,0 %?',
+    short: 'Porque con 90 % de campeones aleatorios el dueño real sale del canopy (K=10), pero la cuenta sigue teniendo nivel bajo y habilidad alta, así que el MCMC la asigna a OTRO jugador bueno del canopy con quien coincide por azar.',
+    detail: 'Es uno de los hallazgos más reveladores del proyecto. Con disfraz 0,5 la cuenta todavía tiene suficientes campeones mezclados que la Dirichlet-multinomial penaliza su unión con casi todos (el modelo se vuelve conservador). Con disfraz 0,9, la habilidad alta anómala para una cuenta nivel < 60 empuja al modelo a clasificarla como secundaria (precisión 100 %), pero el <em>canopy</em> solo contiene extraños, resultando en <strong>0 % de dueños correctos</strong> en las 5 semillas. Conclusión: sin campeones, la habilidad solo detecta anomalía, no identidad.'
+  },
+  {
+    id: 'q18', cat: 'resultados', diff: 'Media',
+    q: '¿No hay una contradicción entre que la identidad funcione excelente en el Escenario 4 (AUC 0,982) y falle en separar del placebo en el Escenario R (NA Apex)?',
+    short: 'No hay contradicción: son dos factores distintos. La identidad resiste estadísticas débiles (Esc. 4), pero se debilita en el high elo real (Esc. R) porque muchos jugadores distintos juegan los mismos pocos campeones del meta.',
+    detail: 'En el simulador (Esc. 4), cada una de las 1000 personas sortea su pool de 3–8 campeones uniformemente entre 60 campeones con igual popularidad, creando huellas muy únicas. En Challenger/Grandmaster de NA (Esc. R), todos los jugadores de un rol se concentran en los pocos campeones fuertes del parche (<em>meta</em>) o son <em>one-tricks</em> del mismo campeón, generando similitudes coseno de 0,95–1,00 entre personas completamente distintas.'
+  },
+  {
+    id: 'q19', cat: 'resultados', diff: 'Media',
+    q: '¿Por qué es tan importante el control placebo en el Escenario R?',
+    short: 'Porque en datos reales de Riot no existe verdad de terreno; sin placebo, una cuenta nivel 50 en Challenger con P(sec) = 0,98 y coseno 1,00 parecería una detección segura, pero el placebo alcanza P = 0,99 por puro azar.',
+    detail: 'Al tomar 3 sorteos de 44 cuentas nivel ≥ 100 (casi seguramente principales), emparejarlas por número de partidas y "mentirle" al modelo poniéndoles nivel 1, medimos directamente la tasa de falsas alarmas bajo las mismas condiciones estadísticas: promedio 5,0 de 44 (11 %, rango 7–16 %) frente a 9 de 44 reales (20 %). Con 596 partidas no se puede acusar a ninguna cuenta individual con confianza estadística.'
+  },
+  {
+    id: 'q20', cat: 'resultados', diff: 'Básica',
+    q: '¿Por qué usaron elo-k64 además de elo normal?',
+    short: 'Para descartar la objeción de que bayes solo gana por "moverse más rápido al principio": elo-k64 duplica K=64 en las 10 primeras partidas, pero queda a mitad de camino (6,02 vs 4,50 de bayes).',
+    detail: 'Un K provisional fijo durante 10 partidas trata igual una cuenta que ganó 10 partidas seguidas contra fuertes que una con resultados mixtos, y al llegar a la partida 11 corta abruptamente a K=32. <code>bayes</code> adapta continuamente el tamaño de paso según la incertidumbre σ² acumulada.'
+  },
+  {
+    id: 'q21', cat: 'resultados', diff: 'Básica',
+    q: '¿Cómo se comparan sus resultados con lo que reporta Riot Games en la industria?',
+    short: 'Los órdenes de magnitud coinciden: Riot reporta ~5 partidas en LoL con TrueSkill 2 y ~4 en VALORANT; en nuestro Escenario 4 realista, bayes ubica en 4,7 partidas y bayes+est+id en 4,1 (vs 7,9 de Elo).',
+    detail: 'Esto valida tanto el orden de magnitud del simulador como la conclusión de que en producción se necesitan señales más ricas que las 5 estadísticas agregadas por partida (por ejemplo, telemetría dentro de la partida, historial de otros modos o red de amigos).'
+  },
+  {
+    id: 'q22', cat: 'codigo', diff: 'Básica',
+    q: '¿Por qué no usaron PyMC, Stan, NumPy o la librería trueskill?',
+    short: 'Por restricción explícita del curso: la aplicación debe estar escrita desde cero con la biblioteca estándar de un único lenguaje; solo matplotlib fue autorizado el 2 de diciembre únicamente para dibujar gráficas.',
+    detail: 'Ni siquiera usamos una librería de estructuras de datos. Solo <code>graficar.py</code> importa <code>matplotlib</code>, y únicamente lee los CSV previamente calculados por <code>exportar_figuras.py</code> en Python puro.'
+  },
+  {
+    id: 'q23', cat: 'codigo', diff: 'Media',
+    q: '¿Por qué descargaron NA Apex (Challenger/Grandmaster) después de haber descargado LAN?',
+    short: 'Porque en LAN, al recorrer en anchura desde una sola cuenta semilla, el 93 % de las cuentas (2661 de 2864) apareció en una única partida, impidiendo inferir identidad.',
+    detail: 'Para que la inferencia de identidad tenga evidencia, las mismas cuentas deben cruzarse en múltiples partidas. Sembrar desde la cima (Challenger + Grandmaster de NA) concentró el grafo de jugadores y produjo 180 cuentas con ≥ 10 partidas y 2756 duelos con ambos rangos.'
+  },
+  {
+    id: 'q24', cat: 'codigo', diff: 'Media',
+    q: '¿Por qué el rango público da solo una "cota inferior" del verdadero B/S en datos reales?',
+    short: 'Por sesgo de atenuación (error en la variable explicativa): el rango público es una versión ruidosa del MMR oculto real, lo que aplana la pendiente estimada B hacia cero.',
+    detail: 'En regresión lineal, cuando la variable regresora <i>X</i> (habilidad) se mide con error (rango público en vez de MMR oculto), el estimador de mínimos cuadrados de <i>B</i> queda atenuado por el factor Var(MMR) / (Var(MMR) + Var(error)). Por eso aclaramos honestamente que 0,04–0,11 es una cota inferior.'
+  },
+  {
+    id: 'q25', cat: 'codigo', diff: 'Básica',
+    q: '¿Cómo protegieron la privacidad de los jugadores reales descargados de la API de Riot?',
+    short: 'Cada puuid se anonimiza al ingerir con sha256(sal + puuid)[:12], la sal aleatoria y los JSON crudos nunca salen de datos/ (en .gitignore), y los reportes omiten el LP exacto.',
+    detail: 'Como los puuid son consultables públicamente en la API, un hash sin sal permitiría cruzar y reidentificar jugadores. Y en Challenger, publicar el LP exacto junto con el tier también identificaría a una persona específica, por eso en la tabla del entregable f solo aparece el hash salado y el tier.'
+  },
+  {
+    id: 'q26', cat: 'codigo', diff: 'Media',
+    q: '¿Qué habría que agregar para llevar un sistema así a producción en un juego real?',
+    short: 'Cuatro cosas: (1) popularidad desigual de campeones (previa jerárquica del meta), (2) señales finas dentro de la partida (APM, clics, posicionamiento, teclas), (3) grupos premade y boosting, y (4) validación continua con controles placebo.',
+    detail: 'Nuestro modelo deja explícitas estas limitaciones en el literal f (§8.3): no modela <em>premades</em>, cuentas compartidas (<em>boosting</em>), latencia de red ni cambios de parche. Pero la arquitectura modular de inferencia (ADF + Kalman + MCMC con placebo) sienta la base formal exacta.'
+  }
+];
+
+const GLOSSARY = [
+  { t: 'Smurf / Sybil', d: 'Jugador experto en cuenta nueva de calificación baja. En AIMA §18.2 (p. 648), múltiples identidades de un mismo agente para confundir un sistema de reputación se llaman <em>sybils</em>.' },
+  { t: 'OUPM (Open-Universe Probability Model)', d: 'Modelo probabilístico de universo abierto (§18.2) donde el número de objetos reales (#Personas) y la correspondencia observación→objeto (Dueño) son variables aleatorias.' },
+  { t: 'RPM (Relational Probability Model)', d: 'Modelo probabilístico relacional (§18.1) con plantillas sobre objetos, pero que asume dominio cerrado y nombres únicos.' },
+  { t: 'ADF (Assumed Density Filtering)', d: 'Filtrado de densidad supuesta (Minka 2001): tras cada observación aproxima la posterior exacta con la gaussiana de igual media y varianza (emparejamiento de momentos). Base de TrueSkill.' },
+  { t: 'Lightweight MH sobre trazas', d: 'Metropolis-Hastings de un sitio sobre las elecciones aleatorias de un programa generativo (Wingate et al., 2011; AIMA §18.4.5), corrigiendo por variables creadas o eliminadas.' },
+  { t: 'Algoritmo 8 de Neal (2000)', d: 'Método MCMC para modelos no conjugados con número variable de clústeres/personas: usa m variables auxiliares (aquí m=3) para evaluar la creación de una persona nueva.' },
+  { t: 'Bloqueo Canopy', d: 'Heurística de asociación de datos (McCallum et al., 2000) que agrupa candidatos similares (aquí top K=10 por similitud coseno de campeones) para no comparar todos contra todos.' },
+  { t: 'Barrido, Quemado (Burn-in) y Cadenas', d: 'Un barrido actualiza todas las habilidades (Metropolis) y todos los dueños candidatos (Gibbs). El quemado se descarta para olvidar el estado inicial; las muestras posteriores se promedian. Correr 3 cadenas independientes verifica convergencia.' },
+  { t: 'B/S y C/S', d: 'Relaciones señal-ruido del duelo de línea: B/S mide cuánto revela sobre la diferencia de habilidad; C/S mide cuánto refleja el hecho de haber ganado la partida.' },
+  { t: 'Puntaje de Brier', d: 'Error cuadrático medio (1/N)Σ(p_g − o_g)². Si el emparejador arma partidas con p_g ≈ 0,5, un sistema sin sesgo da ≈ 0,25; sirve para chequear calibración, no balance real.' },
+  { t: 'Spearman', d: 'Correlación de rangos (1904) entre la calificación final del sistema y la habilidad real en cuentas principales (≥10 partidas). Invariante a escalas distintas (Elo vs Bayes).' },
+  { t: 'Curva ROC y AUC', d: 'ROC grafica falsos positivos (eje X, escala log) vs verdaderos positivos (eje Y) al variar el umbral de P(sec). El AUC (Mann-Whitney) mide la probabilidad de puntuar más alto a un smurf que a una principal.' },
+  { t: 'Escalera y Cima (Apex)', d: 'Escalera = liga clasificatoria (Solo/Dúo). Cima (apex tiers) = rangos más altos del servidor (Challenger y Grandmaster en na1-apex.db).' },
+  { t: 'Control Placebo', d: 'Cuentas principales (nivel ≥ 100) emparejadas por partidas y presentadas al MCMC como si fueran nivel 1. Estima la tasa de falsas alarmas cuando no hay verdad de terreno.' },
+  { t: 'Meta y One-trick', d: 'Meta = conjunto reducido de campeones fuertes en el parche actual que muchos jugadores repiten en high elo. One-trick = jugador especializado en un único campeón.' },
+  { t: 'Fuga de datos (Data leakage)', d: 'Evaluar un modelo con los mismos datos usados para ajustarlo. Evitada calibrando bayes+est en una simulación independiente (semilla + 1000, sin smurfs).' },
+  { t: 'Remake', d: 'Partida cancelada temprano (< 300 s) por desconexión de un jugador; se filtra y excluye del análisis.' }
+];
+
+const CHECKLIST = [
+  'Probar que "python -m unittest discover -s pruebas" corre en ~15 s desde codigo/ antes de entrar al salón.',
+  'Tener una terminal ya abierta en c:\\Proyectos\\ME01-proyecto-smurfs\\codigo lista para la demo en vivo.',
+  'Repasar los 4 números clave: 7,9 → 4,7 → 4,1 partidas (Esc. 4), B/S 4–6× menor, disfraz 0,9 → 0 % dueño correcto, placebo 11 % (máx 0,99) vs real 20 % (máx 0,98).',
+  'Saber explicar la Figura 3 (mala racha inicial), Figura 5 (B/S vs C/S) y Figura 8 (placebo) en menos de 20 segundos cada una.',
+  'Tener clara la distribución de secciones entre los 6 integrantes del Grupo 5.',
+  'Verificar que los roles de todos los integrantes estén listos y coincidan con lo entregado.',
+  'Tener esta guía abierta en otra pestaña con Ctrl+K listo por si el profesor pregunta una fórmula o dato puntual.'
+];
+
+// ==================== NAVEGACIÓN, TEMA Y ATAJOS ====================
+const navItems = document.querySelectorAll('.nav-item');
+const sections = document.querySelectorAll('.section');
+const sidebar = document.getElementById('sidebar');
+
+function showSection(id) {
+  sections.forEach(s => s.classList.toggle('active', s.id === 'sec-' + id));
+  navItems.forEach(n => n.classList.toggle('active', n.dataset.sec === id));
+  sidebar.classList.remove('open');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (id === 'modelo') drawAdfSim();
+  if (id === 'distribuciones') renderDistInspector();
+  if (id === 'datos') drawEscChart();
+}
+navItems.forEach(btn => btn.addEventListener('click', () => showSection(btn.dataset.sec)));
+document.getElementById('menuBtn').addEventListener('click', () => sidebar.classList.toggle('open'));
+
+// Tema & Proyección
+const themeBtn = document.getElementById('themeBtn');
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  themeBtn.textContent = t === 'dark' ? 'Claro' : 'Oscuro';
+  localStorage.setItem('me01_theme', t);
+  setTimeout(() => { drawAdfSim(); renderDistInspector(); drawEscChart(); }, 20);
+}
+applyTheme(localStorage.getItem('me01_theme') || 'light');
+themeBtn.addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+const defenseBtn = document.getElementById('defenseBtn');
+let defenseOn = false;
+defenseBtn.addEventListener('click', () => {
+  defenseOn = !defenseOn;
+  document.documentElement.setAttribute('data-defense', defenseOn ? 'true' : 'false');
+  defenseBtn.classList.toggle('active', defenseOn);
+});
+
+// ==================== SECCIÓN 1: PITCHES ====================
+const pitchContent = document.getElementById('pitchContent');
+function renderPitch(key) {
+  pitchContent.innerHTML = PITCHES[key];
+  document.querySelectorAll('#pitchTabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.pitch === key));
+}
+document.querySelectorAll('#pitchTabs .tab-btn').forEach(b => b.addEventListener('click', () => renderPitch(b.dataset.pitch)));
+renderPitch('p30');
+
+// ==================== SECCIÓN 2: SIMULADOR INTERACTIVO ELO VS BAYES ====================
+function erf(x) {
+  const sign = x >= 0 ? 1 : -1;
+  x = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return sign * y;
+}
+function normPdf(x) { return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI); }
+function normCdf(x) { return 0.5 * (1 + erf(x / Math.SQRT2)); }
+function randn() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+let simSeq = null;
+function genSimSeq(forceUnlucky = false) {
+  const skill = +document.getElementById('simSkill').value;
+  const n = +document.getElementById('simGames').value;
+  const bs = +document.getElementById('simBS').value;
+  const beta = 200;
+  const seq = [];
+  for (let i = 0; i < n; i++) {
+    let win;
+    const pWin = normCdf((skill - 1500) / (Math.sqrt(10) * beta));
+    if (forceUnlucky && i < 6) {
+      win = (i === 1 || i === 4); // pierde 4 de primeras 6 como Fig. 3
+    } else {
+      win = Math.random() < pWin;
+    }
+    const perfDiff = (skill - 1500) / beta + randn() * Math.SQRT2;
+    const duelObs = bs * perfDiff + randn();
+    seq.push({ win, duelObs });
+  }
+  simSeq = { skill, n, bs, seq };
+}
+
+function drawAdfSim() {
+  if (!simSeq) genSimSeq(false);
+  const { skill, n, bs, seq } = simSeq;
+  const beta = 200;
+  let elo = 1500, elo64 = 1500;
+  let muB = 1500, varB = 350 * 350;
+  let muE = 1500, varE = 350 * 350;
+  const sElo = [elo], sElo64 = [elo64], sB = [muB], sE = [muE], sE_sd = [350], wins = [];
+
+  for (let i = 0; i < n; i++) {
+    const { win, duelObs } = seq[i];
+    wins.push(win);
+    // Elo (contra rival de su propia calificación actual en la escalera: E = 0.5)
+    // Para mostrar convergencia frente a rivales de ~calificación actual + efecto MMR, usamos escala equiparada contra media 1500 + paso hacia arriba
+    const oppElo = Math.min(skill - 100, elo);
+    const ea = 1 / (1 + Math.pow(10, (oppElo - elo) / 400));
+    elo += 32 * ((win ? 1 : 0) - ea);
+    const k64 = i < 10 ? 64 : 32;
+    elo64 += k64 * ((win ? 1 : 0) - 0.5);
+    // Reescalar Elo visualmente a pasos equivalentes en MMR (×1.6 solo para comparar contra meta real; o mostrar directamente)
+    // Mejor: ambos empiezan en 1500 y enfrentan rivales de 1500 (o su media actual) -> así ADF y Elo se comparan directo en la misma escala de habilidad.
+    // ADF Bayes:
+    varB += 25;
+    const cB = Math.sqrt(10 * beta * beta + varB + 9 * 100 * 100);
+    const sign = win ? 1 : -1;
+    const tB = 0; // emparejado parejo (P=0.5)
+    const vB = normPdf(tB) / normCdf(tB);
+    const wB = vB * (vB + tB);
+    muB += sign * (varB / cB) * vB;
+    varB *= (1 - (varB / (cB * cB)) * wB);
+
+    // ADF + Kalman Bayes+est:
+    varE += 25;
+    const cE = Math.sqrt(10 * beta * beta + varE + 9 * 100 * 100);
+    const vE = normPdf(0) / normCdf(0);
+    const wE = vE * vE;
+    muE += sign * (varE / cE) * vE;
+    varE *= (1 - (varE / (cE * cE)) * wE);
+    // Kalman update con duelo: obs ~ N(bs * (s - s_opp)/beta, 1)
+    const oppEst = muE - 80; // rival típico en su cola
+    const h = bs / beta;
+    const R = 1.0 + h * h * (varE + 100 * 100);
+    const K = (h * varE) / R;
+    const pred = h * (muE - oppEst);
+    // Usar señal centrada en (skill - 1500)/beta
+    muE += K * (duelObs - h * (muE - 1500));
+    varE *= (1 - h * K);
+
+    sElo.push(elo); sElo64.push(elo64); sB.push(muB); sE.push(muE); sE_sd.push(Math.sqrt(varE));
+  }
+
+  const canvas = document.getElementById('adfSimCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  ctx.clearRect(0, 0, W, H);
+  const pad = { l: 58, r: 22, t: 28, b: 36 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+  const allV = [...sElo, ...sB, ...sE, skill, 1400];
+  const minY = Math.floor((Math.min(...allV) - 100) / 100) * 100;
+  const maxY = Math.ceil((Math.max(...allV) + 120) / 100) * 100;
+  const sx = i => pad.l + (i / n) * pw;
+  const sy = v => pad.t + ph - ((v - minY) / (maxY - minY)) * ph;
+
+  // Grid
+  ctx.strokeStyle = dark ? '#2c354b' : '#e5e9f2';
+  ctx.fillStyle = dark ? '#9aa5be' : '#64748b';
+  ctx.font = '11.5px sans-serif';
+  ctx.lineWidth = 1;
+  for (let yv = minY; yv <= maxY; yv += 200) {
+    const yy = sy(yv);
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(yv, pad.l - 8, yy + 4);
+  }
+  for (let i = 0; i <= n; i += Math.max(1, Math.round(n / 10))) {
+    const xx = sx(i);
+    ctx.textAlign = 'center'; ctx.fillText(i, xx, H - 14);
+  }
+  ctx.fillText('Partida de la cuenta smurf', pad.l + pw / 2, H - 1);
+
+  // Habilidad real line
+  ctx.save();
+  ctx.strokeStyle = dark ? '#e2e8f0' : '#111827';
+  ctx.setLineDash([6, 4]); ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(pad.l, sy(skill)); ctx.lineTo(W - pad.r, sy(skill)); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = dark ? '#e2e8f0' : '#111827';
+  ctx.textAlign = 'right'; ctx.fillText('Habilidad real: ' + skill, W - pad.r - 4, sy(skill) - 6);
+
+  // Banda ±1σ de bayes+est
+  ctx.fillStyle = 'rgba(219, 39, 119, 0.12)';
+  ctx.beginPath();
+  for (let i = 0; i <= n; i++) { const x = sx(i), y = sy(sE[i] + sE_sd[i]); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+  for (let i = n; i >= 0; i--) ctx.lineTo(sx(i), sy(sE[i] - sE_sd[i]));
+  ctx.closePath(); ctx.fill();
+
+  const drawLine = (arr, color, dashed) => {
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2.4;
+    if (dashed) ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    arr.forEach((v, i) => i === 0 ? ctx.moveTo(sx(i), sy(v)) : ctx.lineTo(sx(i), sy(v)));
+    ctx.stroke(); ctx.restore();
+  };
+  drawLine(sElo, '#2563eb', true);
+  drawLine(sElo64, '#ea580c', true);
+  drawLine(sB, '#059669', false);
+  drawLine(sE, '#db2777', false);
+
+  // Marcadores W/L arriba
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = wins[i] ? '#10b981' : '#ef4444';
+    ctx.fillRect(sx(i + 1) - 3, 6, 6, 6);
+  }
+
+  // Leyenda
+  const leg = [['Elo (K=32)', '#2563eb'], ['Elo-K64', '#ea580c'], ['Bayes (ADF)', '#059669'], ['Bayes+est (ADF+Kalman ±σ)', '#db2777']];
+  let lx = pad.l;
+  ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
+  leg.forEach(([txt, col]) => {
+    ctx.fillStyle = col; ctx.fillRect(lx, 14, 14, 4);
+    ctx.fillStyle = dark ? '#e8ecf5' : '#181c28'; ctx.fillText(txt, lx + 18, 20);
+    lx += ctx.measureText(txt).width + 34;
+  });
+
+  const nWins = wins.filter(Boolean).length;
+  document.getElementById('adfSimSummary').innerHTML = `
+    <span class="badge neutral">Victorias: ${nWins}/${n}</span>
+    <span class="badge info">Elo final: ${Math.round(elo)}</span>
+    <span class="badge warn">Elo-K64 final: ${Math.round(elo64)}</span>
+    <span class="badge ok">Bayes final: ${Math.round(muB)} (±${Math.round(Math.sqrt(varB))})</span>
+    <span class="badge" style="background:#fce7f3;color:#be185d;">Bayes+est final: ${Math.round(muE)} (±${Math.round(Math.sqrt(varE))})</span>
+  `;
+}
+
+['simSkill', 'simGames', 'simBS'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    document.getElementById('simSkillVal').textContent = document.getElementById('simSkill').value;
+    document.getElementById('simGamesVal').textContent = document.getElementById('simGames').value;
+    const bs = +document.getElementById('simBS').value;
+    document.getElementById('simBSVal').textContent = bs.toFixed(2) + (bs <= 0.10 ? ' (Esc. 4 realista)' : bs >= 0.30 ? ' (Esc. 2 fuerte)' : ' (intermedio)');
+    genSimSeq(false); drawAdfSim();
+  });
+});
+document.getElementById('simRunBtn').addEventListener('click', () => { genSimSeq(false); drawAdfSim(); });
+document.getElementById('simUnluckyBtn').addEventListener('click', () => { genSimSeq(true); drawAdfSim(); });
+
+// ==================== SECCIÓN 3: DISTRIBUCIONES ====================
+function logGamma(z) {
+  const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.001208650973866179, -5.395239384953e-6];
+  let x = z, y = z, tmp = x + 5.5;
+  tmp -= (x + 0.5) * Math.log(tmp);
+  let ser = 1.000000000190015;
+  for (let j = 0; j < 6; j++) ser += c[j] / ++y;
+  return -tmp + Math.log(2.5066282746310005 * ser / x);
+}
+function gammaFn(z) { return Math.exp(logGamma(z)); }
+
+function drawContinuous(ctx, W, H, minX, maxX, fn, xLabel, markers = []) {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  ctx.clearRect(0, 0, W, H);
+  const pad = { l: 46, r: 18, t: 18, b: 36 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const N = 220;
+  const pts = [];
+  let maxY = 0;
+  for (let i = 0; i <= N; i++) {
+    const x = minX + (i / N) * (maxX - minX);
+    const y = fn(x);
+    if (isFinite(y) && y > maxY) maxY = y;
+    pts.push([x, isFinite(y) ? y : 0]);
+  }
+  maxY = maxY > 0 ? maxY * 1.12 : 1;
+  const sx = x => pad.l + ((x - minX) / (maxX - minX)) * pw;
+  const sy = y => pad.t + ph - (y / maxY) * ph;
+
+  ctx.strokeStyle = dark ? '#2c354b' : '#e2e8f0';
+  ctx.fillStyle = dark ? '#9aa5be' : '#64748b';
+  ctx.font = '11px sans-serif';
+  for (let k = 0; k <= 4; k++) {
+    const yy = pad.t + (k / 4) * ph;
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
+  }
+  for (let k = 0; k <= 5; k++) {
+    const xv = minX + (k / 5) * (maxX - minX);
+    ctx.textAlign = 'center';
+    ctx.fillText(Math.abs(maxX - minX) > 20 ? Math.round(xv) : xv.toFixed(2), sx(xv), H - 18);
+  }
+  ctx.fillText(xLabel, pad.l + pw / 2, H - 3);
+
+  // Fill area
+  ctx.fillStyle = dark ? 'rgba(96, 165, 250, 0.22)' : 'rgba(37, 99, 235, 0.16)';
+  ctx.beginPath();
+  ctx.moveTo(sx(minX), sy(0));
+  pts.forEach(([x, y]) => ctx.lineTo(sx(x), sy(y)));
+  ctx.lineTo(sx(maxX), sy(0));
+  ctx.closePath(); ctx.fill();
+
+  // Stroke curve
+  ctx.strokeStyle = dark ? '#60a5fa' : '#2563eb';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => i === 0 ? ctx.moveTo(sx(x), sy(y)) : ctx.lineTo(sx(x), sy(y)));
+  ctx.stroke();
+
+  // Markers
+  markers.forEach(m => {
+    if (m >= minX && m <= maxX) {
+      ctx.save(); ctx.strokeStyle = '#f59e0b'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(sx(m), pad.t); ctx.lineTo(sx(m), pad.t + ph); ctx.stroke();
+      ctx.restore();
+    }
+  });
+}
+
+function drawDiscrete(ctx, W, H, labels, vals, xLabel) {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  ctx.clearRect(0, 0, W, H);
+  const pad = { l: 44, r: 16, t: 20, b: 38 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const maxY = Math.max(...vals, 0.1) * 1.18;
+  const bw = pw / labels.length;
+
+  ctx.strokeStyle = dark ? '#2c354b' : '#e2e8f0';
+  ctx.fillStyle = dark ? '#9aa5be' : '#64748b';
+  ctx.font = '11px sans-serif';
+  for (let k = 0; k <= 4; k++) {
+    const yy = pad.t + (k / 4) * ph;
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
+    ctx.textAlign = 'right';
+    ctx.fillText(((1 - k / 4) * maxY).toFixed(2), pad.l - 6, yy + 4);
+  }
+  labels.forEach((lbl, i) => {
+    const bh = (vals[i] / maxY) * ph;
+    const x = pad.l + i * bw + bw * 0.16;
+    const w = Math.max(4, bw * 0.68);
+    const y = pad.t + ph - bh;
+    ctx.fillStyle = dark ? '#60a5fa' : '#2563eb';
+    ctx.fillRect(x, y, w, bh);
+    if (labels.length <= 16 || i % 2 === 0) {
+      ctx.fillStyle = dark ? '#9aa5be' : '#475569';
+      ctx.textAlign = 'center';
+      ctx.fillText(lbl, x + w / 2, H - 19);
+    }
+    if (labels.length <= 8) {
+      ctx.fillStyle = dark ? '#e8ecf5' : '#181c28';
+      ctx.fillText((vals[i] * 100).toFixed(1) + '%', x + w / 2, y - 5);
+    }
+  });
+  ctx.fillStyle = dark ? '#9aa5be' : '#64748b';
+  ctx.textAlign = 'center';
+  ctx.fillText(xLabel, pad.l + pw / 2, H - 3);
+}
+
+let activeDist = DISTRIBUTIONS[0];
+let activeDistFilter = 'all';
+const distParamsState = {};
+DISTRIBUTIONS.forEach(d => {
+  distParamsState[d.id] = {};
+  d.params.forEach(p => distParamsState[d.id][p.key] = p.val);
+});
+
+function renderDistList() {
+  const box = document.getElementById('distList');
+  const filtered = activeDistFilter === 'all' ? DISTRIBUTIONS : DISTRIBUTIONS.filter(d => d.groups.includes(activeDistFilter));
+  box.innerHTML = filtered.map(d => `
+    <div class="card" style="margin:0;padding:13px 15px;cursor:pointer;border-color:${d.id === activeDist.id ? 'var(--accent)' : 'var(--border)'};background:${d.id === activeDist.id ? 'var(--accent-soft)' : 'var(--surface)'};" data-did="${d.id}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <strong style="font-size:14px;">${d.name}</strong>
+        <span class="badge neutral">${d.type}</span>
+      </div>
+      <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">${d.desc}</div>
+    </div>
+  `).join('');
+  box.querySelectorAll('[data-did]').forEach(el => el.addEventListener('click', () => {
+    activeDist = DISTRIBUTIONS.find(x => x.id === el.dataset.did);
+    renderDistList();
+    renderDistInspector();
+  }));
+}
+
+function renderDistInspector() {
+  const d = activeDist;
+  document.getElementById('diName').textContent = d.name;
+  document.getElementById('diType').textContent = d.type;
+  document.getElementById('diDesc').textContent = d.desc;
+  document.getElementById('diFormula').innerHTML = `<div class="formula-title">Función de densidad / masa</div>${d.formula}`;
+  document.getElementById('diUsage').innerHTML = d.usage;
+  document.getElementById('diNote').innerHTML = d.note;
+
+  const ctrlBox = document.getElementById('diControls');
+  ctrlBox.innerHTML = d.params.map(p => `
+    <div class="ctrl">
+      <label><span>${p.label}</span><strong id="dpv-${p.key}">${distParamsState[d.id][p.key]}</strong></label>
+      <input type="range" id="dp-${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${distParamsState[d.id][p.key]}">
+    </div>
+  `).join('');
+
+  const redraw = () => {
+    const canvas = document.getElementById('distCanvas');
+    d.draw(canvas.getContext('2d'), canvas.width, canvas.height, distParamsState[d.id]);
+  };
+  d.params.forEach(p => {
+    document.getElementById('dp-' + p.key).addEventListener('input', e => {
+      distParamsState[d.id][p.key] = +e.target.value;
+      document.getElementById('dpv-' + p.key).textContent = e.target.value;
+      redraw();
+    });
+  });
+  redraw();
+}
+
+document.querySelectorAll('#distFilterTabs .tab-btn').forEach(b => b.addEventListener('click', () => {
+  activeDistFilter = b.dataset.df;
+  document.querySelectorAll('#distFilterTabs .tab-btn').forEach(x => x.classList.toggle('active', x === b));
+  renderDistList();
+}));
+renderDistList();
+renderDistInspector();
+
+// ==================== SECCIÓN 4: DATOS Y GRÁFICO COMPARATIVO ====================
+let activeMetric = 'ubicar';
+function drawEscChart() {
+  const canvas = document.getElementById('escChartCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const meta = METRIC_META[activeMetric];
+  ctx.clearRect(0, 0, W, H);
+  const pad = { l: 56, r: 20, t: 38, b: 44 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+  const sy = v => pad.t + ph - (v / meta.max) * ph;
+  ctx.strokeStyle = dark ? '#2c354b' : '#e2e8f0';
+  ctx.fillStyle = dark ? '#9aa5be' : '#64748b';
+  ctx.font = '11.5px sans-serif';
+  for (let k = 0; k <= 5; k++) {
+    const v = (k / 5) * meta.max;
+    const yy = sy(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
+    ctx.textAlign = 'right';
+    ctx.fillText(meta.dec === 3 ? v.toFixed(2) : Math.round(v * 10) / 10, pad.l - 8, yy + 4);
+  }
+
+  // Title & legend
+  ctx.fillStyle = dark ? '#e8ecf5' : '#181c28';
+  ctx.font = 'bold 13.5px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(meta.label, pad.l, 20);
+  ctx.fillStyle = '#2563eb'; ctx.fillRect(W - 355, 10, 14, 10);
+  ctx.fillStyle = dark ? '#e8ecf5' : '#181c28'; ctx.font = '12px sans-serif';
+  ctx.fillText('Esc. 2 (est. fuertes 1,0)', W - 336, 19);
+  ctx.fillStyle = '#ea580c'; ctx.fillRect(W - 185, 10, 14, 10);
+  ctx.fillStyle = dark ? '#e8ecf5' : '#181c28';
+  ctx.fillText('Esc. 4 (est. débiles 0,15)', W - 166, 19);
+
+  const gw = pw / ESC2_DATA.length;
+  const bw = Math.min(44, gw * 0.34);
+
+  ESC2_DATA.forEach((d2, i) => {
+    const d4 = ESC4_DATA[i];
+    const cx = pad.l + i * gw + gw / 2;
+    const [m2, sd2] = d2[activeMetric];
+    const [m4, sd4] = d4[activeMetric];
+
+    const drawBar = (x, m, sd, color) => {
+      const y = sy(m), bh = pad.t + ph - y;
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, bw, bh);
+      // Error bar ± SD
+      const yTop = sy(Math.min(meta.max, m + sd));
+      const yBot = sy(Math.max(0, m - sd));
+      ctx.strokeStyle = dark ? '#e2e8f0' : '#1e293b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x + bw / 2, yTop); ctx.lineTo(x + bw / 2, yBot);
+      ctx.moveTo(x + bw / 2 - 4, yTop); ctx.lineTo(x + bw / 2 + 4, yTop);
+      ctx.moveTo(x + bw / 2 - 4, yBot); ctx.lineTo(x + bw / 2 + 4, yBot);
+      ctx.stroke();
+      // Value label
+      ctx.fillStyle = dark ? '#e8ecf5' : '#181c28';
+      ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(m.toFixed(meta.dec), x + bw / 2, yTop - 5);
+    };
+
+    drawBar(cx - bw - 3, m2, sd2, '#2563eb');
+    drawBar(cx + 3, m4, sd4, '#ea580c');
+
+    ctx.fillStyle = dark ? '#e8ecf5' : '#181c28';
+    ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(d2.s, cx, H - 16);
+  });
+
+  document.getElementById('escChartInsight').innerHTML = meta.insight;
+}
+
+document.querySelectorAll('#chartMetricTabs .tab-btn').forEach(b => b.addEventListener('click', () => {
+  activeMetric = b.dataset.metric;
+  document.querySelectorAll('#chartMetricTabs .tab-btn').forEach(x => x.classList.toggle('active', x === b));
+  drawEscChart();
+}));
+
+const DATA_TABLES = {
+  e1: `<p style="font-size:13px;color:var(--text-muted);margin-top:0;"><code>frac_smurfs = 0</code>, 40 días (~6 200 partidas/semilla), 5 semillas.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Sistema</th><th class="num">Spearman principales</th><th class="num">Frac. desbalanceadas</th><th class="num">Desbalance medio</th><th class="num">Brier sistema</th><th class="num">Tiempo (s)</th></tr></thead>
+      <tbody>
+        <tr><td><code>elo</code></td><td class="num">0,870 ± 0,018</td><td class="num">50,7 % ± 2,9 %</td><td class="num">0,255 ± 0,011</td><td class="num">0,249 ± 0,0009</td><td class="num">2,06 ± 0,11</td></tr>
+        <tr><td><code>elo-k64</code></td><td class="num">0,890 ± 0,008</td><td class="num">49,4 % ± 3,4 %</td><td class="num">0,251 ± 0,013</td><td class="num">0,249 ± 0,0012</td><td class="num">2,04 ± 0,09</td></tr>
+        <tr><td><code>bayes</code></td><td class="num">0,896 ± 0,016</td><td class="num">46,4 % ± 3,2 %</td><td class="num">0,240 ± 0,011</td><td class="num">0,249 ± 0,0009</td><td class="num">2,02 ± 0,08</td></tr>
+        <tr class="highlight-row"><td><code>bayes+est</code></td><td class="num">0,976 ± 0,002</td><td class="num">19,7 % ± 2,6 %</td><td class="num">0,153 ± 0,009</td><td class="num">0,248 ± 0,0014</td><td class="num">4,56 ± 0,05</td></tr>
+      </tbody>
+    </table></div>`,
+  e2: `<p style="font-size:13px;color:var(--text-muted);margin-top:0;">6 % smurfs día 15 (~60 cuentas), <code>peso_habilidad = 1,0</code>, 5 semillas.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Sistema</th><th class="num">Partidas ubicar (media)</th><th class="num">Mediana</th><th class="num">Nunca ubicadas</th><th class="num">Desbal. antes</th><th class="num">Frac. desbal. smurf</th><th class="num">Spearman</th><th class="num">Tiempo (s)</th></tr></thead>
+      <tbody>
+        ${ESC2_DATA.map((d, idx) => `<tr class="${idx===5?'highlight-row':''}"><td><code>${d.s}</code></td><td class="num">${d.ubicar[0].toFixed(2)} ± ${d.ubicar[1].toFixed(2)}</td><td class="num">${d.med[0].toFixed(1)} ± ${d.med[1].toFixed(1)}</td><td class="num">${d.nunca[0].toFixed(1)} ± ${d.nunca[1].toFixed(1)}</td><td class="num">${d.desbAntes[0].toFixed(1)} ± ${d.desbAntes[1].toFixed(1)}</td><td class="num">${d.fracSmurf[0].toFixed(1)} %</td><td class="num">${d.spearman[0].toFixed(3)}</td><td class="num">${d.tiempo[0].toFixed(1)}</td></tr>`).join('')}
+      </tbody>
+    </table></div>`,
+  e3: `<p style="font-size:13px;color:var(--text-muted);margin-top:0;">MCMC fuera de línea (30 quemado + 60 muestras) al final de 40 días. *Con disfraz 0,5 la semilla 4 marcó 0 cuentas (promedio sobre 4 semillas).</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Prob. disfraz</th><th class="num">AUC P(sec)</th><th class="num">Marcadas (de ~60)</th><th class="num">Precisión</th><th class="num">Exhaustividad</th><th class="num">Dueño correcto</th><th class="num">Tiempo (s)</th></tr></thead>
+      <tbody>
+        <tr class="highlight-row"><td>0,0 (sin disfraz)</td><td class="num">0,976 ± 0,012</td><td class="num">49,4 ± 2,6</td><td class="num">0,988 ± 0,011</td><td class="num">0,816 ± 0,046</td><td class="num">98,3 % ± 1,8 %</td><td class="num">8,8 ± 1,2</td></tr>
+        <tr><td>0,5</td><td class="num">0,732 ± 0,036</td><td class="num">6,4 ± 4,4</td><td class="num">1,000 ± 0,000*</td><td class="num">0,107 ± 0,073</td><td class="num">80,6 % ± 6,8 %*</td><td class="num">8,7 ± 1,1</td></tr>
+        <tr><td>0,9</td><td class="num">0,798 ± 0,033</td><td class="num">18,4 ± 4,3</td><td class="num">1,000 ± 0,000</td><td class="num">0,308 ± 0,074</td><td class="num" style="color:var(--danger);font-weight:700;">0,0 % ± 0,0 %</td><td class="num">8,5 ± 1,0</td></tr>
+      </tbody>
+    </table></div>`,
+  cal: `<p style="font-size:13px;color:var(--text-muted);margin-top:0;">Comparación de la señal de habilidad (B/S) y señal de victoria (C/S) entre simulador y 916 partidas reales de Riot (cola 420 Solo/Dúo).</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Fuente / Configuración</th><th class="num">Partidas / Duelos</th><th class="num">Rango B/S por rol</th><th class="num">Rango C/S por rol</th></tr></thead>
+      <tbody>
+        <tr><td>Simulador original (<code>peso_habilidad = 1,0</code>)</td><td class="num">Esc. 1–3</td><td class="num">0,34 – 0,38</td><td class="num">0,51 – 0,59</td></tr>
+        <tr class="highlight-row"><td>LAN real (<code>partidas.db</code>, 1 semilla)</td><td class="num">320 part. / 1414 duelos</td><td class="num">0,04 – 0,11</td><td class="num">0,41 – 0,72</td></tr>
+        <tr class="highlight-row"><td>NA Apex real (<code>na1-apex.db</code>, Chal+GM)</td><td class="num">596 part. / 2756 duelos</td><td class="num">0,05 – 0,09</td><td class="num">0,48 – 0,89</td></tr>
+        <tr><td>Prueba descartada (<code>ruido_linea = 1,2</code>)</td><td class="num">—</td><td class="num">0,06</td><td class="num" style="color:var(--danger);font-weight:700;">0,12 (desplomado)</td></tr>
+        <tr class="highlight-row"><td>Simulador ajustado (<code>peso_habilidad = 0,15</code>)</td><td class="num">Escenario 4</td><td class="num">0,05 – 0,09</td><td class="num">0,51 – 0,65</td></tr>
+      </tbody>
+    </table></div>`,
+  e4: `<p style="font-size:13px;color:var(--text-muted);margin-top:0;"><code>peso_habilidad = 0,15</code> (estadísticas tan débiles como LAN y NA). Identidad fuera de línea sin disfraz: <strong>AUC = 0,982 ± 0,016</strong>, precisión 0,978, exhaustividad 0,756, dueño correcto <strong>96,4 %</strong>.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Sistema</th><th class="num">Partidas ubicar (media)</th><th class="num">Mediana</th><th class="num">Nunca ubicadas</th><th class="num">Desbal. antes</th><th class="num">Frac. desbal. smurf</th><th class="num">Spearman</th><th class="num">Tiempo (s)</th></tr></thead>
+      <tbody>
+        ${ESC4_DATA.map((d, idx) => `<tr class="${idx===5?'highlight-row':''}"><td><code>${d.s}</code></td><td class="num">${d.ubicar[0].toFixed(2)} ± ${d.ubicar[1].toFixed(2)}</td><td class="num">${d.med[0].toFixed(1)} ± ${d.med[1].toFixed(1)}</td><td class="num">${d.nunca[0].toFixed(1)} ± ${d.nunca[1].toFixed(1)}</td><td class="num">${d.desbAntes[0].toFixed(1)} ± ${d.desbAntes[1].toFixed(1)}</td><td class="num">${d.fracSmurf[0].toFixed(1)} %</td><td class="num">${d.spearman[0].toFixed(3)}</td><td class="num">${d.tiempo[0].toFixed(1)}</td></tr>`).join('')}
+      </tbody>
+    </table></div>`,
+  eR: `<p style="font-size:13px;color:var(--text-muted);margin-top:0;"><code>na1-apex.db</code>: 596 partidas, 1075 cuentas, 44 candidatas nivel &lt; 60. Previa centrada en la escalera: μ = 4837, σ = 455, β = 200, π = 0,30. 3 cadenas de 200 + 400 barridos.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Grupo</th><th class="num">Marcadas (P ≥ 0,5)</th><th class="num">Fracción</th><th class="num">P(sec) media</th><th class="num">P(sec) máxima</th></tr></thead>
+      <tbody>
+        <tr><td>Placebo — sorteo 1</td><td class="num">5 de 44</td><td class="num">11 %</td><td class="num">0,22</td><td class="num">0,99</td></tr>
+        <tr><td>Placebo — sorteo 2</td><td class="num">7 de 44</td><td class="num">16 %</td><td class="num">0,24</td><td class="num">0,94</td></tr>
+        <tr><td>Placebo — sorteo 3</td><td class="num">3 de 44</td><td class="num">7 %</td><td class="num">0,19</td><td class="num">0,77</td></tr>
+        <tr><td><strong>Promedio placebos</strong></td><td class="num"><strong>5,0 de 44</strong></td><td class="num"><strong>11 %</strong></td><td class="num"><strong>0,22</strong></td><td class="num"><strong>0,99 (global)</strong></td></tr>
+        <tr class="highlight-row"><td>Candidatas reales (nivel &lt; 60)</td><td class="num">9 de 44</td><td class="num">20 %</td><td class="num">0,25</td><td class="num">0,98</td></tr>
+      </tbody>
+    </table></div>
+    <p style="font-size:12.8px;color:var(--text-muted);margin:10px 0 4px;">Top candidatas reales marcadas (ej. <code>e98c2ca1f3fc</code> nivel 50 Challenger: P=0,98, 3/3 cadenas, coseno 1,00 con GM <code>21aa8a4a5f34</code>). 0 cuentas reales superan la P máxima placebo (0,99).</p>`
+};
+
+function renderDataTab(k) {
+  document.getElementById('dataTabContent').innerHTML = DATA_TABLES[k];
+  document.querySelectorAll('#dataTabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.dt === k));
+}
+document.querySelectorAll('#dataTabs .tab-btn').forEach(b => b.addEventListener('click', () => renderDataTab(b.dataset.dt)));
+renderDataTab('e1');
+
+// ==================== SECCIÓN 5: GALERÍA Y LIGHTBOX ====================
+let activeGal = 'figuras';
+let lbList = FIGURES, lbIdx = 0;
+
+function renderGallery() {
+  const list = activeGal === 'figuras' ? FIGURES : DIAGRAMS;
+  const grid = document.getElementById('galleryGrid');
+  grid.innerHTML = list.map((item, idx) => `
+    <div class="fig-card">
+      <div class="fig-thumb-wrap" data-gal-idx="${idx}">
+        <img src="${item.src}" alt="${item.title}" loading="lazy">
+        <span class="fig-zoom-hint">Clic para ampliar</span>
+      </div>
+      <div class="fig-body">
+        <div class="fig-title">${item.title}</div>
+        <div class="fig-desc">${item.desc}</div>
+        <div class="fig-pitch">${item.pitch}</div>
+      </div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('[data-gal-idx]').forEach(el => el.addEventListener('click', () => openLightbox(list, +el.dataset.galIdx)));
+}
+document.querySelectorAll('#galleryTabs .tab-btn').forEach(b => b.addEventListener('click', () => {
+  activeGal = b.dataset.gal;
+  document.querySelectorAll('#galleryTabs .tab-btn').forEach(x => x.classList.toggle('active', x === b));
+  renderGallery();
+}));
+renderGallery();
+
+const lbModal = document.getElementById('lightboxModal');
+function openLightbox(list, idx) {
+  lbList = list; lbIdx = idx;
+  const it = lbList[lbIdx];
+  document.getElementById('lbTitle').textContent = `${it.title} (${lbIdx + 1}/${lbList.length})`;
+  document.getElementById('lbImg').src = it.src;
+  document.getElementById('lbPitch').innerHTML = it.pitch;
+  document.getElementById('lbDetail').textContent = it.desc;
+  lbModal.classList.add('open');
+}
+function closeLightbox() { lbModal.classList.remove('open'); }
+document.getElementById('lbCloseBtn').addEventListener('click', closeLightbox);
+document.getElementById('lbPrevBtn').addEventListener('click', () => openLightbox(lbList, (lbIdx - 1 + lbList.length) % lbList.length));
+document.getElementById('lbNextBtn').addEventListener('click', () => openLightbox(lbList, (lbIdx + 1) % lbList.length));
+lbModal.addEventListener('click', e => { if (e.target === lbModal) closeLightbox(); });
+
+// ==================== SECCIÓN 6: MÓDULOS ====================
+function renderModules(filter = 'all') {
+  const rows = filter === 'all' ? MODULES : MODULES.filter(m => m.g === filter);
+  document.getElementById('modTableBody').innerHTML = rows.map(m => `
+    <tr><td><code>${m.f}</code></td><td class="num">${m.l}</td><td>${m.r}</td></tr>
+  `).join('');
+}
+document.querySelectorAll('#modFilterTabs .tab-btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#modFilterTabs .tab-btn').forEach(x => x.classList.toggle('active', x === b));
+  renderModules(b.dataset.mf);
+}));
+renderModules('all');
+
+// ==================== SECCIÓN 7: COMANDOS & CLI BUILDER ====================
+function attachCopyHandlers(root = document) {
+  root.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.onclick = () => {
+      const clone = btn.parentElement.cloneNode(true);
+      clone.querySelectorAll('.copy-btn').forEach(x => x.remove());
+      const txt = clone.textContent.trim();
+      navigator.clipboard.writeText(txt).then(() => {
+        btn.textContent = 'Copiado ✓'; btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Copiar'; btn.classList.remove('copied'); }, 1500);
+      });
+    };
+  });
+}
+
+function updateCliBuilder() {
+  const sis = document.getElementById('cliSis').value;
+  const per = +document.getElementById('cliPer').value;
+  const dias = +document.getElementById('cliDias').value;
+  const frac = +document.getElementById('cliFrac').value;
+  const peso = +document.getElementById('cliPeso').value;
+  const sem = +document.getElementById('cliSem').value || 1;
+  document.getElementById('cliPerVal').textContent = per;
+  document.getElementById('cliDiasVal').textContent = dias;
+  document.getElementById('cliFracVal').textContent = frac.toFixed(2);
+  document.getElementById('cliPesoVal').textContent = peso.toFixed(2);
+
+  const parts = [`python simular.py --sistema ${sis}`];
+  if (per !== 1000) parts.push(`--personas ${per}`);
+  if (dias !== 40) parts.push(`--dias ${dias}`);
+  if (Math.abs(frac - 0.06) > 1e-6) parts.push(`--frac-smurfs ${frac.toFixed(2)}`);
+  if (Math.abs(peso - 1.0) > 1e-6) parts.push(`--peso-habilidad ${peso.toFixed(2)}`);
+  parts.push(`--semilla ${sem}`);
+
+  const box = document.getElementById('cliPreview');
+  box.innerHTML = `${parts.join(' ')}<button class="copy-btn">Copiar</button>`;
+  attachCopyHandlers(box);
+
+  const hasId = sis.includes('id');
+  const scale = (per / 1000) * (dias / 40);
+  const baseSec = hasId ? (sis.includes('est') ? 41 : 23) : (sis.includes('est') ? 4.5 : 2.1);
+  const eta = Math.max(0.5, baseSec * scale);
+  document.getElementById('cliEta').textContent = `Tiempo estimado de ejecución: ~${eta.toFixed(1)} s · Escribe base en codigo/datos/sim-${sis}-s${sem}.db e imprime JSON con calidad, precisión y métricas de smurfs.`;
+}
+['cliSis', 'cliPer', 'cliDias', 'cliFrac', 'cliPeso', 'cliSem'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateCliBuilder);
+});
+updateCliBuilder();
+attachCopyHandlers();
+
+// ==================== SECCIÓN 8: PREGUNTAS Q&A ====================
+let qaMastered = JSON.parse(localStorage.getItem('me01_qa_mastered') || '{}');
+let activeQaCat = 'all';
+
+function updateQaProgress() {
+  const count = QA_DATA.filter(q => qaMastered[q.id]).length;
+  document.getElementById('qaProgressTxt').textContent = `${count} / ${QA_DATA.length}`;
+  document.getElementById('qaProgressBar').style.width = `${(count / QA_DATA.length) * 100}%`;
+}
+
+function renderQaList() {
+  const list = activeQaCat === 'all' ? QA_DATA : QA_DATA.filter(q => q.cat === activeQaCat);
+  const diffBadge = d => d === 'Básica' ? 'ok' : d === 'Media' ? 'info' : 'warn';
+  const catName = c => ({ aima: 'AIMA §18', mate: 'Mate/Est', resultados: 'Resultados', codigo: 'Diseño' }[c]);
+
+  document.getElementById('qaList').innerHTML = list.map((item, i) => `
+    <div class="qa-card" id="qa-${item.id}">
+      <div class="qa-head">
+        <div class="qa-q">${i + 1}. ${item.q}</div>
+        <div class="qa-meta">
+          <span class="badge neutral">${catName(item.cat)}</span>
+          <span class="badge ${diffBadge(item.diff)}">${item.diff}</span>
+          ${qaMastered[item.id] ? '<span class="badge ok">Dominada ✓</span>' : ''}
+        </div>
+      </div>
+      <div class="qa-body">
+        <div class="qa-short"><strong>Respuesta directa (10 s):</strong> ${item.short}</div>
+        <div>${item.detail}</div>
+        <div class="qa-actions">
+          <button class="btn ${qaMastered[item.id] ? 'active' : ''}" data-master="${item.id}">
+            ${qaMastered[item.id] ? '✓ Dominada (clic para repasar)' : 'Marcar como dominada'}
+          </button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  document.querySelectorAll('#qaList .qa-head').forEach(h => h.addEventListener('click', () => h.parentElement.classList.toggle('open')));
+  document.querySelectorAll('[data-master]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const id = btn.dataset.master;
+    qaMastered[id] = !qaMastered[id];
+    localStorage.setItem('me01_qa_mastered', JSON.stringify(qaMastered));
+    const wasOpen = document.getElementById('qa-' + id).classList.contains('open');
+    renderQaList();
+    if (wasOpen) document.getElementById('qa-' + id)?.classList.add('open');
+    updateQaProgress();
+  }));
+  updateQaProgress();
+}
+
+document.querySelectorAll('#qaCatTabs .tab-btn').forEach(b => b.addEventListener('click', () => {
+  activeQaCat = b.dataset.qcat;
+  document.querySelectorAll('#qaCatTabs .tab-btn').forEach(x => x.classList.toggle('active', x === b));
+  renderQaList();
+}));
+document.getElementById('qaExpandAllBtn').addEventListener('click', () => document.querySelectorAll('.qa-card').forEach(c => c.classList.add('open')));
+document.getElementById('qaCollapseAllBtn').addEventListener('click', () => document.querySelectorAll('.qa-card').forEach(c => c.classList.remove('open')));
+document.getElementById('qaRandomBtn').addEventListener('click', () => {
+  const cards = [...document.querySelectorAll('.qa-card')];
+  if (!cards.length) return;
+  cards.forEach(c => c.classList.remove('open'));
+  const pick = cards[Math.floor(Math.random() * cards.length)];
+  pick.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  pick.style.outline = '2px solid var(--accent)';
+  setTimeout(() => pick.style.outline = '', 1800);
+});
+renderQaList();
+
+// ==================== SECCIÓN 9: GLOSARIO Y CHECKLIST ====================
+function renderGlossary(q = '') {
+  const ql = q.trim().toLowerCase();
+  const items = GLOSSARY.filter(g => !ql || g.t.toLowerCase().includes(ql) || g.d.toLowerCase().includes(ql));
+  document.getElementById('glossList').innerHTML = items.map(g => `
+    <div style="padding:9px 0;border-bottom:1px solid var(--border);">
+      <div style="font-weight:700;font-size:13.8px;color:var(--accent);">${g.t}</div>
+      <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">${g.d}</div>
+    </div>
+  `).join('') || '<p style="color:var(--text-muted);font-size:13px;">Sin coincidencias.</p>';
+}
+document.getElementById('glossFilter').addEventListener('input', e => renderGlossary(e.target.value));
+renderGlossary();
+
+let checkState = JSON.parse(localStorage.getItem('me01_checklist') || '{}');
+function renderChecklist() {
+  document.getElementById('checklistBox').innerHTML = CHECKLIST.map((txt, i) => `
+    <label class="check-item ${checkState[i] ? 'checked' : ''}">
+      <input type="checkbox" data-ci="${i}" ${checkState[i] ? 'checked' : ''}>
+      <span>${txt}</span>
+    </label>
+  `).join('');
+  document.querySelectorAll('[data-ci]').forEach(cb => cb.addEventListener('change', () => {
+    checkState[cb.dataset.ci] = cb.checked;
+    localStorage.setItem('me01_checklist', JSON.stringify(checkState));
+    renderChecklist();
+  }));
+}
+document.getElementById('resetCheckBtn').addEventListener('click', () => {
+  checkState = {}; localStorage.removeItem('me01_checklist'); renderChecklist();
+});
+renderChecklist();
+
+// ==================== BUSCADOR GLOBAL (Ctrl + K) ====================
+const searchIndex = [];
+QA_DATA.forEach(q => searchIndex.push({ type: 'Pregunta Q&A', title: q.q, text: q.short + ' ' + q.detail, go: () => {
+  showSection('preguntas'); activeQaCat = 'all';
+  document.querySelectorAll('#qaCatTabs .tab-btn').forEach(x => x.classList.toggle('active', x.dataset.qcat === 'all'));
+  renderQaList();
+  const el = document.getElementById('qa-' + q.id);
+  if (el) { el.classList.add('open'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+}}));
+DISTRIBUTIONS.forEach(d => searchIndex.push({ type: 'Distribución', title: d.name, text: d.desc + ' ' + d.usage + ' ' + d.note, go: () => {
+  showSection('distribuciones'); activeDist = d; activeDistFilter = 'all';
+  document.querySelectorAll('#distFilterTabs .tab-btn').forEach(x => x.classList.toggle('active', x.dataset.df === 'all'));
+  renderDistList(); renderDistInspector();
+}}));
+FIGURES.forEach((f, idx) => searchIndex.push({ type: 'Figura', title: f.title, text: f.desc + ' ' + f.pitch, go: () => {
+  showSection('graficos'); activeGal = 'figuras';
+  document.querySelectorAll('#galleryTabs .tab-btn').forEach(x => x.classList.toggle('active', x.dataset.gal === 'figuras'));
+  renderGallery(); openLightbox(FIGURES, idx);
+}}));
+DIAGRAMS.forEach((d, idx) => searchIndex.push({ type: 'Diagrama UML', title: d.title, text: d.desc + ' ' + d.pitch, go: () => {
+  showSection('graficos'); activeGal = 'diagramas';
+  document.querySelectorAll('#galleryTabs .tab-btn').forEach(x => x.classList.toggle('active', x.dataset.gal === 'diagramas'));
+  renderGallery(); openLightbox(DIAGRAMS, idx);
+}}));
+GLOSSARY.forEach(g => searchIndex.push({ type: 'Glosario', title: g.t, text: g.d, go: () => {
+  showSection('glosario'); document.getElementById('glossFilter').value = g.t.split(' ')[0]; renderGlossary(g.t.split(' ')[0]);
+}}));
+MODULES.forEach(m => searchIndex.push({ type: 'Código', title: m.f, text: m.r, go: () => { showSection('arquitectura'); } }));
+
+const searchModal = document.getElementById('searchModal');
+const searchInput = document.getElementById('searchInput');
+const searchResults = document.getElementById('searchResults');
+
+function openSearch() {
+  searchModal.classList.add('open');
+  searchInput.value = '';
+  renderSearch('');
+  setTimeout(() => searchInput.focus(), 30);
+}
+function closeSearch() { searchModal.classList.remove('open'); }
+
+function renderSearch(q) {
+  const ql = q.trim().toLowerCase();
+  const hits = ql ? searchIndex.filter(it => (it.title + ' ' + it.text).toLowerCase().includes(ql)).slice(0, 14) : searchIndex.slice(0, 8);
+  searchResults.innerHTML = hits.map((h, i) => `
+    <div class="search-hit" data-hit="${i}">
+      <div class="search-hit-title"><span>${h.title}</span><span class="badge info">${h.type}</span></div>
+      <div class="search-hit-snip">${h.text.replace(/<[^>]+>/g, '').slice(0, 130)}…</div>
+    </div>
+  `).join('') || '<div style="padding:16px;color:var(--text-muted);font-size:13.5px;">Sin resultados para "' + q + '".</div>';
+  searchResults.querySelectorAll('[data-hit]').forEach(el => el.addEventListener('click', () => {
+    closeSearch();
+    hits[+el.dataset.hit].go();
+  }));
+}
+
+document.getElementById('openSearchBtn').addEventListener('click', openSearch);
+document.getElementById('closeSearchBtn').addEventListener('click', closeSearch);
+searchModal.addEventListener('click', e => { if (e.target === searchModal) closeSearch(); });
+searchInput.addEventListener('input', e => renderSearch(e.target.value));
+
+// Atajos de teclado globales
+const secOrder = ['resumen', 'modelo', 'distribuciones', 'datos', 'graficos', 'arquitectura', 'comandos', 'preguntas', 'glosario'];
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); return; }
+  if (e.key === 'Escape') { closeSearch(); closeLightbox(); return; }
+  if (lbModal.classList.contains('open')) {
+    if (e.key === 'ArrowRight') openLightbox(lbList, (lbIdx + 1) % lbList.length);
+    if (e.key === 'ArrowLeft') openLightbox(lbList, (lbIdx - 1 + lbList.length) % lbList.length);
+    return;
+  }
+  if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
+  if (e.key === '/') { e.preventDefault(); openSearch(); return; }
+  const num = parseInt(e.key, 10);
+  if (num >= 1 && num <= 9) showSection(secOrder[num - 1]);
+});
+
+// Inicializar gráficos ocultos y soporte por hash (#modelo, #distribuciones, #datos, etc.)
+genSimSeq(false);
+const initHash = location.hash.replace('#', '');
+if (secOrder.includes(initHash)) showSection(initHash);
+</script>
+</body>
+</html>
